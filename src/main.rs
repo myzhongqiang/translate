@@ -7,24 +7,36 @@ use std::time::{Instant,SystemTime,UNIX_EPOCH};
 #[derive(Clone)]
 struct Channel{id:String,name:String,logo:String,src:String,engine:String,lang:String,tmode:String,group:String}
 struct ChanState{last_req:Instant,running:bool,seq:u64,dead:bool,gen:u64,last_stop:Option<Instant>,ready:bool,started:Instant}
-struct Global{channels:Vec<Channel>,states:HashMap<String,ChanState>,fontsize:u32,bottom:u32,maxchars:u32,res:u32,idle:u64,maxch:usize,asrmax:usize,azure_key:String,azure_region:String,tencent_id:String,tencent_key:String,admin_hash:String,volc_ak:String,volc_sk:String,niu_key:String,log:Vec<String>}
+struct Global{channels:Vec<Channel>,states:HashMap<String,ChanState>,fontsize:u32,bottom:u32,maxchars:u32,res:u32,idle:u64,maxch:usize,asrmax:usize,azure_key:String,azure_region:String,tencent_id:String,tencent_key:String,admin_hash:String,volc_ak:String,volc_sk:String,niu_key:String,aliyun_id:String,aliyun_secret:String,huawei_ak:String,huawei_sk:String,huawei_project:String,huawei_region:String,caiyun_token:String,mymemory_email:String,deepl_key:String,log:Vec<String>}
 type G=Arc<Mutex<Global>>;
 fn now_id()->String{format!("{}",SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis())}
 fn save(g:&G){let s=g.lock().unwrap();let mut arr=vec![];for c in &s.channels{arr.push(serde_json::json!({"id":c.id,"name":c.name,"logo":c.logo,"src":c.src,"engine":c.engine,"lang":c.lang,"tmode":c.tmode,"group":c.group}));}
- let v=serde_json::json!({"channels":arr,"fontsize":s.fontsize,"bottom":s.bottom,"maxchars":s.maxchars,"res":s.res,"idle":s.idle,"maxch":s.maxch,"asrmax":s.asrmax,"azure_key":s.azure_key,"azure_region":s.azure_region,"tencent_id":s.tencent_id,"tencent_key":s.tencent_key,"admin_hash":s.admin_hash,"volc_ak":s.volc_ak,"volc_sk":s.volc_sk,"niu_key":s.niu_key});
+ let v=serde_json::json!({"channels":arr,"fontsize":s.fontsize,"bottom":s.bottom,"maxchars":s.maxchars,"res":s.res,"idle":s.idle,"maxch":s.maxch,"asrmax":s.asrmax,"azure_key":s.azure_key,"azure_region":s.azure_region,"tencent_id":s.tencent_id,"tencent_key":s.tencent_key,"admin_hash":s.admin_hash,"volc_ak":s.volc_ak,"volc_sk":s.volc_sk,"niu_key":s.niu_key,"aliyun_id":s.aliyun_id,"aliyun_secret":s.aliyun_secret,"huawei_ak":s.huawei_ak,"huawei_sk":s.huawei_sk,"huawei_project":s.huawei_project,"huawei_region":s.huawei_region,"caiyun_token":s.caiyun_token,"mymemory_email":s.mymemory_email,"deepl_key":s.deepl_key});
  std::fs::write(&format!("{}/config.json",data_dir()),v.to_string()).ok();}
 fn load()->Global{
- let mut g=Global{channels:vec![],states:HashMap::new(),fontsize:36,bottom:70,maxchars:30,res:540,idle:90,maxch:2,asrmax:2,azure_key:String::new(),azure_region:"westus2".into(),tencent_id:String::new(),tencent_key:String::new(),admin_hash:String::new(),volc_ak:String::new(),volc_sk:String::new(),niu_key:String::new(),log:vec![]};
+ let mut g=Global{channels:vec![],states:HashMap::new(),fontsize:36,bottom:70,maxchars:30,res:540,idle:90,maxch:2,asrmax:2,azure_key:String::new(),azure_region:"westus2".into(),tencent_id:String::new(),tencent_key:String::new(),admin_hash:String::new(),volc_ak:String::new(),volc_sk:String::new(),niu_key:String::new(),aliyun_id:String::new(),aliyun_secret:String::new(),huawei_ak:String::new(),huawei_sk:String::new(),huawei_project:String::new(),huawei_region:"cn-north-4".into(),caiyun_token:String::new(),mymemory_email:String::new(),deepl_key:String::new(),log:vec![]};
  if let Ok(t)=std::fs::read_to_string(&format!("{}/config.json",data_dir())){if let Ok(v)=serde_json::from_str::<serde_json::Value>(&t){
   g.fontsize=v["fontsize"].as_u64().unwrap_or(36)as u32; g.bottom=v["bottom"].as_u64().unwrap_or(70)as u32; g.maxchars=v["maxchars"].as_u64().unwrap_or(30)as u32; g.res=v["res"].as_u64().unwrap_or(540)as u32; g.idle=v["idle"].as_u64().unwrap_or(90); g.maxch=v["maxch"].as_u64().unwrap_or(2)as usize; g.asrmax=(v["asrmax"].as_u64().unwrap_or(2)as usize).clamp(1,4);
   g.azure_key=v["azure_key"].as_str().unwrap_or("").into(); g.azure_region=v["azure_region"].as_str().unwrap_or("westus2").into();
   g.tencent_id=v["tencent_id"].as_str().unwrap_or("").into(); g.tencent_key=v["tencent_key"].as_str().unwrap_or("").into(); g.admin_hash=v["admin_hash"].as_str().unwrap_or("").into(); g.volc_ak=v["volc_ak"].as_str().unwrap_or("").into(); g.volc_sk=v["volc_sk"].as_str().unwrap_or("").into(); g.niu_key=v["niu_key"].as_str().unwrap_or("").into();
+  g.aliyun_id=v["aliyun_id"].as_str().unwrap_or("").into(); g.aliyun_secret=v["aliyun_secret"].as_str().unwrap_or("").into();
+  g.huawei_ak=v["huawei_ak"].as_str().unwrap_or("").into(); g.huawei_sk=v["huawei_sk"].as_str().unwrap_or("").into();
+  g.huawei_project=v["huawei_project"].as_str().unwrap_or("").into(); g.huawei_region=v["huawei_region"].as_str().filter(|x|!x.is_empty()).unwrap_or("cn-north-4").into();
+  g.caiyun_token=v["caiyun_token"].as_str().unwrap_or("").into(); g.mymemory_email=v["mymemory_email"].as_str().unwrap_or("").into(); g.deepl_key=v["deepl_key"].as_str().unwrap_or("").into();
   if g.azure_key.is_empty(){g.azure_key=std::env::var("AZURE_TRANSLATOR_KEY").unwrap_or_default();}
   if g.tencent_id.is_empty(){g.tencent_id=std::env::var("TENCENT_SECRET_ID").unwrap_or_default();}
   if g.tencent_key.is_empty(){g.tencent_key=std::env::var("TENCENT_SECRET_KEY").unwrap_or_default();}
   if g.volc_ak.is_empty(){g.volc_ak=std::env::var("VOLC_AK").unwrap_or_default();}
   if g.volc_sk.is_empty(){g.volc_sk=std::env::var("VOLC_SK").unwrap_or_default();}
   if g.niu_key.is_empty(){g.niu_key=std::env::var("NIU_APIKEY").unwrap_or_default();}
+  if g.aliyun_id.is_empty(){g.aliyun_id=std::env::var("ALIYUN_ACCESS_KEY_ID").unwrap_or_default();}
+  if g.aliyun_secret.is_empty(){g.aliyun_secret=std::env::var("ALIYUN_ACCESS_KEY_SECRET").unwrap_or_default();}
+  if g.huawei_ak.is_empty(){g.huawei_ak=std::env::var("HUAWEI_AK").unwrap_or_default();}
+  if g.huawei_sk.is_empty(){g.huawei_sk=std::env::var("HUAWEI_SK").unwrap_or_default();}
+  if g.huawei_project.is_empty(){g.huawei_project=std::env::var("HUAWEI_PROJECT_ID").unwrap_or_default();}
+  if g.caiyun_token.is_empty(){g.caiyun_token=std::env::var("CAIYUN_TOKEN").unwrap_or_default();}
+  if g.mymemory_email.is_empty(){g.mymemory_email=std::env::var("MYMEMORY_EMAIL").unwrap_or_default();}
+  if g.deepl_key.is_empty(){g.deepl_key=std::env::var("DEEPL_AUTH_KEY").unwrap_or_default();}
   if let Some(a)=v["channels"].as_array(){for c in a{g.channels.push(Channel{id:c["id"].as_str().unwrap_or("").into(),name:c["name"].as_str().unwrap_or("").into(),logo:c["logo"].as_str().unwrap_or("").into(),src:c["src"].as_str().unwrap_or("").into(),engine:c["engine"].as_str().unwrap_or("auto").into(),lang:c["lang"].as_str().unwrap_or("auto").into(),tmode:c["tmode"].as_str().unwrap_or("online").into(),group:c["group"].as_str().unwrap_or(if c["lang"].as_str()==Some("yue"){"粤语台"}else{"英文频道"}).into()});}}}}
  // No bundled default channel (Miller, 2026-12-17): a fresh install
  // starts with an empty channel list; users add their own channels.
@@ -56,7 +68,7 @@ const NIU_DAY_LIMIT:u64=200_000; // niu free chars/day
 // 2026-12-17): azure/volc monthly free quota, tencent monthly usage with
 // estimated cost (no free quota, 58 CNY per 1M chars), niu daily free
 // quota plus monthly total. Google needs no key and is not counted.
-type UsageMap=std::collections::BTreeMap<String,(u64,u64,u64,u64)>;
+type UsageMap=std::collections::BTreeMap<String,std::collections::BTreeMap<String,u64>>;
 static USAGE:Mutex<Option<UsageMap>>=Mutex::new(None);
 fn bj_month()->String{bj_time()[..7].to_string()}
 fn usage_path()->String{format!("{}/usage.json",data_dir())}
@@ -65,37 +77,51 @@ fn usage_load_from(path:&str)->UsageMap{
  if let Ok(t)=std::fs::read_to_string(path){
   if let Ok(v)=serde_json::from_str::<serde_json::Value>(&t){
    if let Some(obj)=v.as_object(){
-    for (m,e) in obj{map.insert(m.clone(),(e["azure"].as_u64().unwrap_or(0),e["volc"].as_u64().unwrap_or(0),e["tencent"].as_u64().unwrap_or(0),e["niu"].as_u64().unwrap_or(0)));}}}}
+    for (bucket,e) in obj{
+     let mut inner=std::collections::BTreeMap::new();
+     if let Some(o)=e.as_object(){for (svc,n) in o{if let Some(n)=n.as_u64(){inner.insert(svc.clone(),n);}}}
+     map.insert(bucket.clone(),inner);}}}}
  map}
 fn usage_save_to(path:&str,map:&UsageMap){
  let mut obj=serde_json::Map::new();
- for (m,(a,v,t,n)) in map{obj.insert(m.clone(),serde_json::json!({"azure":a,"volc":v,"tencent":t,"niu":n}));}
+ for (bucket,inner) in map{
+  let mut o=serde_json::Map::new();
+  for (svc,n) in inner{o.insert(svc.clone(),serde_json::json!(n));}
+  obj.insert(bucket.clone(),serde_json::Value::Object(o));}
  std::fs::write(path,serde_json::Value::Object(obj).to_string()).ok();}
 fn usage_add_to(map:&mut UsageMap,bucket:&str,svc:&str,chars:u64)->u64{
- let e=map.entry(bucket.to_string()).or_insert((0,0,0,0));
- match svc{"azure"=>e.0+=chars,"volc"=>e.1+=chars,"tencent"=>e.2+=chars,"niu"=>e.3+=chars,_=>{}}
- let total=match svc{"azure"=>e.0,"volc"=>e.1,"tencent"=>e.2,_=>e.3};
- // keep only the most recent 6 month buckets and 8 day buckets
+ let e=map.entry(bucket.to_string()).or_default();
+ let total={let v=e.entry(svc.to_string()).or_insert(0);*v+=chars;*v};
+ // keep only the most recent 6 month buckets and 8 day buckets;
+ // the "total" bucket (DeepL cumulative) is never pruned
  for (len,keep) in [(7usize,6usize),(10,8)]{
   loop{let keys:Vec<String>=map.keys().filter(|k|k.len()==len).cloned().collect();
    if keys.len()<=keep{break;}map.remove(&keys[0]);}}
  total}
-// Returns the new month total for svc; caller logs threshold crossings.
-// Returns (month_total, day_total); day_total only meaningful for niu.
-fn usage_add(svc:&str,chars:u64)->(u64,u64){
+// Adds chars to the month bucket (all services), the day bucket
+// (niu/mymemory daily quotas) and the cumulative "total" bucket
+// (DeepL one-off allowance). Returns (month, day, total) for svc.
+fn usage_add(svc:&str,chars:u64)->(u64,u64,u64){
  let mut guard=USAGE.lock().unwrap();
  let map=guard.get_or_insert_with(||usage_load_from(&usage_path()));
  let month_total=usage_add_to(map,&bj_month(),svc,chars);
- let day_total=if svc=="niu"{usage_add_to(map,&bj_time()[..10],svc,chars)}else{0};
+ let day_total=if svc=="niu"||svc=="mymemory"{usage_add_to(map,&bj_time()[..10],svc,chars)}else{0};
+ let total=if svc=="deepl"{usage_add_to(map,"total",svc,chars)}else{0};
  usage_save_to(&usage_path(),map);
- (month_total,day_total)}
-fn usage_current()->(String,u64,u64,u64,u64,u64){
+ (month_total,day_total,total)}
+// (month, per-service month usage, niu today, mymemory today, deepl total)
+fn usage_current()->(String,std::collections::BTreeMap<String,u64>,u64,u64,u64){
  let month=bj_month();
  let mut guard=USAGE.lock().unwrap();
  let map=guard.get_or_insert_with(||usage_load_from(&usage_path()));
- let (a,v,t,n)=map.get(&month).cloned().unwrap_or((0,0,0,0));
- let niu_today=map.get(&bj_time()[..10]).map(|e|e.3).unwrap_or(0);
- (month,a,v,t,n,niu_today)}
+ let month_map=map.get(&month).cloned().unwrap_or_default();
+ let today=map.get(&bj_time()[..10]);
+ let niu_today=today.and_then(|e|e.get("niu")).cloned().unwrap_or(0);
+ let mm_today=today.and_then(|e|e.get("mymemory")).cloned().unwrap_or(0);
+ let deepl_total=map.get("total").and_then(|e|e.get("deepl")).cloned().unwrap_or(0);
+ (month,month_map,niu_today,mm_today,deepl_total)}
+const MILLION_LIMIT:u64=1_000_000; // aliyun/huawei/caiyun free chars/month, deepl one-off total
+const MYMEMORY_DAY_LIMIT:u64=50_000; // with email; 5,000 anonymous
 fn fmt_num(n:u64)->String{
  let s=n.to_string();let mut out=String::new();
  for (i,c) in s.chars().enumerate(){if i>0&&(s.len()-i)%3==0{out.push(',');}out.push(c);}
@@ -274,60 +300,218 @@ fn truncate_words(s:&str,max_chars:usize)->String{
   out.push_str(w);
  }
  if out.is_empty(){s.chars().take(max_chars).collect()}else{out}}
+
+// ---- Context / sentence-merge / tail-display helpers (2026-12-17) ----
+// Playback path is unchanged: no extra waiting, same encode/pull/ASR
+// concurrency. These only change WHAT text is sent to translation and
+// WHICH part of the translation is burned into the frame.
+const SENT_END:&str="。！？.!?…";
+fn split_sentences(s:&str)->Vec<String>{
+ let mut out=vec![];let mut cur=String::new();
+ for c in s.trim().chars(){
+  cur.push(c);
+  if SENT_END.contains(c){let t=cur.trim().to_string();if !t.is_empty(){out.push(t);}cur=String::new();}
+ }
+ let t=cur.trim().to_string();if !t.is_empty(){out.push(t);}
+ out}
+// Last sentence of a segment, capped at ~80 chars (tail kept, cut at a
+// word/clause boundary when possible). Used as translation context.
+fn context_of(prev:&str)->String{
+ let last=split_sentences(prev).pop().unwrap_or_default();
+ if last.chars().count()<=80{return last;}
+ let tail:String=last.chars().skip(last.chars().count()-80).collect();
+ // drop the partial first word/clause so context starts cleanly
+ if let Some(i)=tail.find(|c:char|c==' '||"，。、；：,;:".contains(c)){
+  if i>0&&i<40{return tail[i+tail[i..].chars().next().unwrap().len_utf8()..].trim().to_string();}
+ }
+ tail}
+fn ends_sentence(s:&str)->bool{
+ let t=s.trim().trim_end_matches(|c:char|"\"'”’）)】」".contains(c));
+ t.chars().last().map(|c|SENT_END.contains(c)).unwrap_or(false)}
+fn starts_continuation(s:&str)->bool{
+ let t=s.trim();
+ if t.is_empty(){return false;}
+ // English: lowercase first letter, or a continuation word
+ if let Some(c)=t.chars().next(){if c.is_ascii_lowercase(){return true;}}
+ let first_word:String=t.chars().take_while(|c|c.is_ascii_alphabetic()).collect::<String>().to_lowercase();
+ if ["and","but","or","so","because","which","that","to","of","in","on","at","for","with","from","by","as","than","then","while","when","if"].contains(&first_word.as_str()){return true;}
+ // Cantonese/Mandarin continuation starters
+ ["但系","所以","因为","然後","然后","跟住","之後","之后","而","但","就","都","也","还","仲","咁","嘅","同埋","而且","不過","不过"].iter().any(|w|t.starts_with(w))}
+// Same sentence cut by a segment boundary?
+fn is_continuation(prev:&str,cur:&str)->bool{
+ !prev.trim().is_empty()&&!cur.trim().is_empty()&&(!ends_sentence(prev)||starts_continuation(cur))}
+// Join a cut sentence back together (space only between ASCII words).
+fn merge_cut(prev:&str,cur:&str)->String{
+ let a=context_of(prev);let b=cur.trim();
+ let need_space=a.chars().last().map(|c|c.is_ascii_alphanumeric()).unwrap_or(false)
+   &&b.chars().next().map(|c|c.is_ascii_alphanumeric()).unwrap_or(false);
+ if need_space{format!("{} {}",a,b)}else{format!("{}{}",a,b)}}
+// What is actually sent to the translation service.
+fn build_send_text(ctx:&str,text:&str)->String{
+ if ctx.trim().is_empty(){text.to_string()}else{format!("{}\n{}",ctx.trim(),text)}}
+// Extract the current sentence's translation from a context+current
+// reply. Returns None when the service merged everything into one line
+// (caller then falls back to translating the current sentence alone),
+// so the subtitle is never blank or shifted onto the context sentence.
+fn extract_current(translated:&str,ctx:&str)->Option<String>{
+ let t=translated.trim();
+ if t.is_empty(){return None;}
+ if ctx.trim().is_empty(){return Some(t.replace("\n"," "));}
+ let lines:Vec<&str>=t.lines().map(|l|l.trim()).filter(|l|!l.is_empty()).collect();
+ if lines.len()>=2{
+  let last=lines[lines.len()-1];
+  if !last.is_empty(){return Some(last.to_string());}
+ }
+ None}
+// Display tail-first: over-long translations keep the LAST complete
+// sentence (what was just said), not the head. Still too long: cut
+// from the tail at a clause boundary, else hard tail cut.
+fn tail_display(s:&str,max:usize)->String{
+ let t=s.trim();
+ if max==0||t.chars().count()<=max{return t.to_string();}
+ let sents=split_sentences(t);
+ if let Some(last)=sents.last(){
+  if last.chars().count()<=max{
+   // include the previous sentence too when it fits (short tail)
+   if sents.len()>=2{
+    let prev=&sents[sents.len()-2];
+    let joined=format!("{}{}",prev,last);
+    if joined.chars().count()<=max{return joined;}
+   }
+   return last.clone();
+  }
+ }
+ let tail:String=t.chars().skip(t.chars().count()-max).collect();
+ // cut at the first clause boundary inside the tail if enough remains
+ for (i,c) in tail.char_indices(){
+  if "，。、；：,;: ".contains(c){
+   let rest=tail[i+c.len_utf8()..].trim();
+   if rest.chars().count()>=max/2{return rest.to_string();}
+   break;
+  }
+ }
+ tail.trim().to_string()}
+// clean() + tail_display: strip ASCII letters (existing behaviour for
+// translated text) then keep the tail sentence within maxchars.
+fn clean_tail(s:&str,n:u32)->String{
+ let stripped:String=s.chars().filter(|c|!c.is_ascii_alphabetic()).collect();
+ tail_display(stripped.trim(),n as usize)}
 // P0: fallback chain. Primary service first, then the other configured
 // services; only services with keys filled are tried. Cantonese keeps
 // Azure -> Tencent -> local dictionary. Returns (text, is_original):
 // when everything fails the original text is shown instead of a blank.
-fn translate_chain(g:&G,ch:&Channel,text:&str,sl:&str)->(String,bool){
+// Fallback order (Miller, 2026-12-17): primary first, then
+// azure -> volc -> aliyun -> huawei -> caiyun -> deepl -> mymemory ->
+// google -> tencent -> niu. Services without keys are skipped.
+// Cantonese (yue) is only supported by azure/aliyun/deepl/tencent
+// (verified against provider docs 2026-12-17: Huawei MT lists only
+// en/zh now, Caiyun only zh/en/ja, MyMemory has no Cantonese pair);
+// unsupported services are skipped, local dictionary is the last resort.
+const CHAIN_ORDER:[&str;10]=["azure","volc","aliyun","huawei","caiyun","deepl","mymemory","google","tencent","niu"];
+fn svc_supports_yue(svc:&str)->bool{["azure","aliyun","deepl","tencent"].contains(&svc)}
+fn chain_order(tmode:&str,yue:bool)->Vec<&'static str>{
+ let primary=if CHAIN_ORDER.contains(&tmode){tmode}else if yue{"azure"}else{"google"};
+ let mut order:Vec<&str>=vec![];
+ if !yue||svc_supports_yue(primary){order.push(CHAIN_ORDER.iter().find(|x|**x==primary).unwrap());}
+ for svc in CHAIN_ORDER{if svc!=primary&&(!yue||svc_supports_yue(svc)){order.push(svc);}}
+ order}
+fn svc_label(svc:&str)->&'static str{match svc{"azure"=>"微软","volc"=>"火山","aliyun"=>"阿里云","huawei"=>"华为云","caiyun"=>"彩云小译","deepl"=>"DeepL","mymemory"=>"MyMemory","google"=>"谷歌","tencent"=>"腾讯","niu"=>"小牛",_=>"在线"}}
+// (limit, period label) for quota-threshold logging; None = not counted
+fn svc_quota(svc:&str,mm_email:bool)->Option<(u64,&'static str)>{
+ match svc{
+  "azure"|"volc"=>Some((QUOTA_LIMIT,"本月")),
+  "aliyun"|"huawei"|"caiyun"=>Some((MILLION_LIMIT,"本月")),
+  "deepl"=>Some((MILLION_LIMIT,"累计")),
+  "mymemory"=>Some((if mm_email{MYMEMORY_DAY_LIMIT}else{5_000},"今日")),
+  "niu"=>Some((NIU_DAY_LIMIT,"今日")),
+  _=>None}}
+fn translate_chain(g:&G,ch:&Channel,text:&str,sl:&str,ctx:&str)->(String,bool){
  if ch.tmode=="local"{
+  // local dictionary: no context (word substitution has no use for it)
   return if ch.lang=="yue"{(yue_to_mandarin(text),false)}else{(text.to_string(),true)};
  }
- let (azure_key,azure_region,tencent_id,tencent_key,volc_ak,volc_sk,niu_key)={
+ let send_text=build_send_text(ctx,text);
+ let (azure_key,azure_region,tencent_id,tencent_key,volc_ak,volc_sk,niu_key,
+      aliyun_id,aliyun_secret,huawei_ak,huawei_sk,huawei_project,huawei_region,
+      caiyun_token,mymemory_email,deepl_key)={
   let s=g.lock().unwrap();
-  (s.azure_key.clone(),s.azure_region.clone(),s.tencent_id.clone(),s.tencent_key.clone(),s.volc_ak.clone(),s.volc_sk.clone(),s.niu_key.clone())};
- let cache_key=format!("{}|{}",sl,text);
- if let Some(hit)=cache_get(&cache_key){
-  log(g,format!("[{}] 翻译缓存命中",ch.name));
-  return (hit,false);
- }
+  (s.azure_key.clone(),s.azure_region.clone(),s.tencent_id.clone(),s.tencent_key.clone(),s.volc_ak.clone(),s.volc_sk.clone(),s.niu_key.clone(),
+   s.aliyun_id.clone(),s.aliyun_secret.clone(),s.huawei_ak.clone(),s.huawei_sk.clone(),s.huawei_project.clone(),s.huawei_region.clone(),
+   s.caiyun_token.clone(),s.mymemory_email.clone(),s.deepl_key.clone())};
+ let configured=|svc:&str|match svc{
+  "google"|"mymemory"=>true, // no key needed (mymemory email only raises quota)
+  "azure"=>!azure_key.is_empty(),
+  "tencent"=>!tencent_id.is_empty()&&!tencent_key.is_empty(),
+  "volc"=>!volc_ak.is_empty()&&!volc_sk.is_empty(),
+  "niu"=>!niu_key.is_empty(),
+  "aliyun"=>!aliyun_id.is_empty()&&!aliyun_secret.is_empty(),
+  "huawei"=>!huawei_ak.is_empty()&&!huawei_sk.is_empty()&&!huawei_project.is_empty(),
+  "caiyun"=>!caiyun_token.is_empty(),
+  "deepl"=>!deepl_key.is_empty(),
+  _=>false};
  let yue=ch.lang=="yue"||sl=="yue";
- let mut order:Vec<&str>=vec![];
- let primary=if ["google","azure","tencent","volc","niu"].contains(&ch.tmode.as_str()){ch.tmode.as_str()}else if yue{"azure"}else{"google"};
- order.push(primary);
- for svc in ["azure","volc","google","tencent","niu"]{if svc!=primary{order.push(svc);}}
- if yue{order.retain(|s|*s=="azure"||*s=="tencent");}
+ let order=chain_order(&ch.tmode,yue);
+ let primary=order[0];
  for svc in order{
-  let r=match svc{
-   "google"=>google_translate(g,text,sl),
-   "azure"=>if azure_key.is_empty(){None}else{azure_translate(text,sl,&azure_key,&azure_region)},
-   "tencent"=>if tencent_id.is_empty()||tencent_key.is_empty(){None}else{tencent_translate(text,sl,&tencent_id,&tencent_key)},
-   "volc"=>if volc_ak.is_empty()||volc_sk.is_empty(){None}else{volc_translate(text,sl,&volc_ak,&volc_sk)},
-   "niu"=>if niu_key.is_empty(){None}else{niu_translate(text,sl,&niu_key)},
-   _=>None,
+  if !configured(svc){continue;}
+  // cache key includes platform + context (Miller, 2026-12-17)
+  let cache_key=format!("{}|{}|ctx:{}|{}",svc,sl,ctx,text);
+  if let Some(hit)=cache_get(&cache_key){
+   log(g,format!("[{}] 翻译缓存命中（{}）",ch.name,svc_label(svc)));
+   return (hit,false);
+  }
+  // Each attempt returns (translation, billed source chars, effective
+  // context actually sent). DeepL takes context via its native
+  // parameter (not billed); MyMemory may drop context over 500 bytes.
+  let (r,billed,eff_ctx):(Option<String>,u64,String)=match svc{
+   "deepl"=>(deepl_translate(text,ctx,sl,&deepl_key),text.chars().count() as u64,String::new()),
+   "mymemory"=>{let (send,used_ctx)=mymemory_fit(ctx,text);
+     let n=send.chars().count() as u64;
+     (mymemory_translate(&send,sl,&mymemory_email),n,used_ctx)}
+   _=>{
+     let r=match svc{
+      "google"=>google_translate(g,&send_text,sl),
+      "azure"=>azure_translate(&send_text,sl,&azure_key,&azure_region),
+      "tencent"=>tencent_translate(&send_text,sl,&tencent_id,&tencent_key),
+      "volc"=>volc_translate(&send_text,sl,&volc_ak,&volc_sk),
+      "niu"=>niu_translate(&send_text,sl,&niu_key),
+      "aliyun"=>aliyun_translate(&send_text,sl,&aliyun_id,&aliyun_secret),
+      "huawei"=>huawei_translate(&send_text,sl,&huawei_ak,&huawei_sk,&huawei_project,&huawei_region),
+      "caiyun"=>caiyun_translate(&send_text,sl,&caiyun_token),
+      _=>None,
+     };
+     (r,send_text.chars().count() as u64,ctx.to_string())}
   };
-  if ["azure","volc","tencent","niu"].contains(&svc)&&matches!(&r,Some(zh) if !zh.trim().is_empty()){
-   let chars=text.chars().count() as u64;
-   let (month_total,day_total)=usage_add(svc,chars);
-   let (total,limit,period,name)=match svc{
-    "azure"=>(month_total,QUOTA_LIMIT,"本月","微软"),
-    "volc"=>(month_total,QUOTA_LIMIT,"本月","火山"),
-    "niu"=>(day_total,NIU_DAY_LIMIT,"今日","小牛"),
-    _=>(0,1,"","")};
-   if limit>1{
-    let pct=total as f64*100.0/limit as f64;
-    let before=(total-chars) as f64*100.0/limit as f64;
+  if matches!(&r,Some(zh) if !zh.trim().is_empty()){
+   if let Some((limit,period))=svc_quota(svc,!mymemory_email.is_empty()){
+    let (month_total,day_total,total)=usage_add(svc,billed);
+    let used=match period{"今日"=>day_total,"累计"=>total,_=>month_total};
+    let pct=used as f64*100.0/limit as f64;
+    let before=(used-billed) as f64*100.0/limit as f64;
     for th in [80.0,95.0,100.0]{
      if before<th&&pct>=th{
-      log(g,format!("[额度] {}{}已用 {} / {} 字符（{:.1}%）{}",name,period,fmt_num(total),fmt_num(limit),pct,
+      log(g,format!("[额度] {}{}已用 {} / {} 字符（{:.1}%）{}",svc_label(svc),period,fmt_num(used),fmt_num(limit),pct,
        if th>=100.0{"，免费额度已用完，超出开始计费"}else{"，接近免费额度上限"}));
-     }}}}
+     }}}
+   else if svc=="tencent"{usage_add(svc,billed);}
+  }
   match r{
-   Some(zh) if !zh.trim().is_empty()&&zh.trim()!=text.trim()=>{
-    if svc!=primary{log(g,format!("[{}] {}翻译失败，已切换{}成功",ch.name,primary,svc));}
-    cache_put(cache_key,zh.clone());
-    return (zh,false);
+   Some(zh) if !zh.trim().is_empty()&&zh.trim()!=send_text.trim()&&zh.trim()!=text.trim()=>{
+    if svc!=primary{log(g,format!("[{}] {}翻译失败，已切换{}成功",ch.name,svc_label(primary),svc_label(svc)));}
+    match extract_current(&zh,&eff_ctx){
+     Some(cur)=>{
+      cache_put(cache_key,cur.clone());
+      return (cur,false);
+     }
+     None=>{
+      // service merged context+current into one line: retranslate the
+      // current sentence alone rather than showing a shifted subtitle
+      log(g,format!("[{}] 上下文译文未分行，回退只译当前句",ch.name));
+      return translate_chain(g,ch,text,sl,"");
+     }
+    }
    }
-   _=>{log(g,format!("[{}] {}翻译失败，尝试下一个",ch.name,svc));}
+   _=>{log(g,format!("[{}] {}翻译失败，尝试下一个",ch.name,svc_label(svc)));}
   }
  }
  if yue{return (yue_to_mandarin(text),false);}
@@ -428,6 +612,181 @@ fn volc_translate(text:&str,src:&str,ak:&str,sk:&str)->Option<String>{
  let v:serde_json::Value=resp.into_json().ok()?;
  v["TranslationList"][0]["Translation"].as_str().map(|x|x.to_string()).filter(|x|!x.is_empty())
 }
+
+// ---- Aliyun machine translation (TranslateGeneral, RPC HMAC-SHA1) ----
+// Official: mt.cn-hangzhou.aliyuncs.com, Version 2018-10-12,
+// SourceLanguage/TargetLanguage/SourceText/FormatType/Scene.
+// Cantonese yue -> zh is supported (only counterpart is Simplified
+// Chinese). Free 1,000,000 chars/month, overage billed.
+fn sha1(data:&[u8])->[u8;20]{
+ let mut h:[u32;5]=[0x67452301,0xEFCDAB89,0x98BADCFE,0x10325476,0xC3D2E1F0];
+ let bit_len=(data.len() as u64)*8;
+ let mut msg=data.to_vec();msg.push(0x80);
+ while msg.len()%64!=56{msg.push(0);}
+ msg.extend_from_slice(&bit_len.to_be_bytes());
+ for chunk in msg.chunks(64){
+  let mut w=[0u32;80];
+  for i in 0..16{w[i]=u32::from_be_bytes([chunk[i*4],chunk[i*4+1],chunk[i*4+2],chunk[i*4+3]]);}
+  for i in 16..80{w[i]=(w[i-3]^w[i-8]^w[i-14]^w[i-16]).rotate_left(1);}
+  let (mut a,mut b,mut c,mut d,mut e)=(h[0],h[1],h[2],h[3],h[4]);
+  for i in 0..80{
+   let (f,k)=match i{0..=19=>((b&c)|((!b)&d),0x5A827999u32),20..=39=>(b^c^d,0x6ED9EBA1),40..=59=>((b&c)|(b&d)|(c&d),0x8F1BBCDC),_=>(b^c^d,0xCA62C1D6)};
+   let tmp=a.rotate_left(5).wrapping_add(f).wrapping_add(e).wrapping_add(k).wrapping_add(w[i]);
+   e=d;d=c;c=b.rotate_left(30);b=a;a=tmp;
+  }
+  h[0]=h[0].wrapping_add(a);h[1]=h[1].wrapping_add(b);h[2]=h[2].wrapping_add(c);h[3]=h[3].wrapping_add(d);h[4]=h[4].wrapping_add(e);
+ }
+ let mut out=[0u8;20];
+ for i in 0..5{out[i*4..i*4+4].copy_from_slice(&h[i].to_be_bytes());}
+ out}
+fn hmac_sha1(key:&[u8],data:&[u8])->[u8;20]{
+ let mut k=if key.len()>64{sha1(key).to_vec()}else{key.to_vec()};
+ k.resize(64,0);
+ let ipad:Vec<u8>=k.iter().map(|b|b^0x36).collect();
+ let opad:Vec<u8>=k.iter().map(|b|b^0x5c).collect();
+ let mut inner=ipad;inner.extend_from_slice(data);
+ let mut outer=opad;outer.extend_from_slice(&sha1(&inner));
+ sha1(&outer)}
+fn base64_encode(data:&[u8])->String{
+ const T:&[u8]=b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+ let mut out=String::new();
+ for c in data.chunks(3){
+  let n=((c[0] as u32)<<16)|((*c.get(1).unwrap_or(&0) as u32)<<8)|(*c.get(2).unwrap_or(&0) as u32);
+  out.push(T[(n>>18)as usize&63]as char);out.push(T[(n>>12)as usize&63]as char);
+  out.push(if c.len()>1{T[(n>>6)as usize&63]as char}else{'='});
+  out.push(if c.len()>2{T[n as usize&63]as char}else{'='});
+ }
+ out}
+// Aliyun percent-encode: unreserved A-Za-z0-9-_.~ kept, rest %XX
+// (space %20, * %2A, ~ stays ~) per RFC3986 as in official examples.
+fn aliyun_percent_encode(s:&str)->String{urlencoding(s)}
+fn aliyun_signature(method:&str,params:&[(String,String)],secret:&str)->String{
+ let mut sorted=params.to_vec();sorted.sort();
+ let canon=sorted.iter().map(|(k,v)|format!("{}={}",aliyun_percent_encode(k),aliyun_percent_encode(v))).collect::<Vec<_>>().join("&");
+ let to_sign=format!("{}&{}&{}",method,aliyun_percent_encode("/"),aliyun_percent_encode(&canon));
+ base64_encode(&hmac_sha1(format!("{}&",secret).as_bytes(),to_sign.as_bytes()))}
+fn utc_timestamp(ts:u64)->String{
+ format!("{}T{:02}:{:02}:{:02}Z",chrono_date(ts),(ts/3600)%24,(ts/60)%60,ts%60)}
+fn aliyun_translate(text:&str,src:&str,id:&str,secret:&str)->Option<String>{
+ if id.is_empty()||secret.is_empty(){return None;}
+ let ts=SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+ let nonce=format!("{}-{}",ts,now_id());
+ let mut params:Vec<(String,String)>=vec![
+  ("AccessKeyId".into(),id.into()),("Action".into(),"TranslateGeneral".into()),
+  ("Format".into(),"JSON".into()),("FormatType".into(),"text".into()),
+  ("Scene".into(),"general".into()),("SignatureMethod".into(),"HMAC-SHA1".into()),
+  ("SignatureNonce".into(),nonce),("SignatureVersion".into(),"1.0".into()),
+  ("SourceLanguage".into(),src.into()),("SourceText".into(),text.into()),
+  ("TargetLanguage".into(),"zh".into()),("Timestamp".into(),utc_timestamp(ts)),
+  ("Version".into(),"2018-10-12".into())];
+ let sig=aliyun_signature("POST",&params,secret);
+ params.push(("Signature".into(),sig));
+ let body=params.iter().map(|(k,v)|format!("{}={}",aliyun_percent_encode(k),aliyun_percent_encode(v))).collect::<Vec<_>>().join("&");
+ let base=std::env::var("ALIYUN_TRANSLATE_URL").unwrap_or("https://mt.cn-hangzhou.aliyuncs.com".into());
+ let resp=agent().post(&base).set("Content-Type","application/x-www-form-urlencoded")
+  .timeout(std::time::Duration::from_secs(4)).send_string(&body).ok()?;
+ let v=resp.into_json::<serde_json::Value>().ok()?;
+ if v["Code"].as_str()!=Some("200"){return None;}
+ v["Data"]["Translated"].as_str().map(|s|s.to_string()).filter(|s|!s.is_empty())
+}
+// ---- Huawei Cloud machine translation (NLP, SDK-HMAC-SHA256) ----
+// Official: POST https://nlp-ext.{region}.myhuaweicloud.com/v1/
+// {project_id}/machine-translation/text-translation, body
+// {text,from,to,scene}. Language list now only en/zh (others marked
+// retiring; no Cantonese). NOTE: Huawei announced the NLP service
+// shutdown for 2025-12-30; kept as an optional slot per Miller's ask.
+fn huawei_authorization(ak:&str,sk:&str,method:&str,uri:&str,host:&str,body:&str,x_sdk_date:&str)->String{
+ let canon_uri=if uri.ends_with('/'){uri.to_string()}else{format!("{}/",uri)};
+ let canon_headers=format!("content-type:application/json\nhost:{}\nx-sdk-date:{}\n",host,x_sdk_date);
+ let signed="content-type;host;x-sdk-date";
+ let canon=format!("{}\n{}\n\n{}\n{}\n{}",method,canon_uri,canon_headers,signed,sha256_hex(body.as_bytes()));
+ let to_sign=format!("SDK-HMAC-SHA256\n{}\n{}",x_sdk_date,sha256_hex(canon.as_bytes()));
+ let sig=hmac(sk.as_bytes(),&to_sign).iter().map(|b|format!("{:02x}",b)).collect::<String>();
+ format!("SDK-HMAC-SHA256 Access={}, SignedHeaders={}, Signature={}",ak,signed,sig)}
+fn huawei_translate(text:&str,src:&str,ak:&str,sk:&str,project:&str,region:&str)->Option<String>{
+ if ak.is_empty()||sk.is_empty()||project.is_empty()||src=="yue"{return None;}
+ let from=if src=="auto"{"auto"}else{src};
+ let body=serde_json::json!({"text":text,"from":from,"to":"zh","scene":"common"}).to_string();
+ let uri=format!("/v1/{}/machine-translation/text-translation",project);
+ let base=std::env::var("HUAWEI_TRANSLATE_URL").unwrap_or_else(|_|format!("https://nlp-ext.{}.myhuaweicloud.com",region));
+ let host=base.split("://").nth(1).unwrap_or("").split('/').next().unwrap_or("").to_string();
+ let ts=SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+ let xdate=format!("{}T{:02}{:02}{:02}Z",chrono_date(ts).replace("-",""),(ts/3600)%24,(ts/60)%60,ts%60);
+ let auth=huawei_authorization(ak,sk,"POST",&uri,&host,&body,&xdate);
+ let resp=agent().post(&format!("{}{}",base,uri))
+  .set("Content-Type","application/json").set("X-Sdk-Date",&xdate).set("Authorization",&auth)
+  .timeout(std::time::Duration::from_secs(4)).send_string(&body).ok()?;
+ let v=resp.into_json::<serde_json::Value>().ok()?;
+ v["translated_text"].as_str().map(|s|s.to_string()).filter(|s|!s.is_empty())
+}
+// ---- Caiyun Xiaoyi (LingoCloud) ----
+// Official: POST api.interpreter.caiyunai.com/v1/translator,
+// X-Authorization: token <TOKEN>, body {source,trans_type,media}.
+// Directions only zh/en/ja (en2zh, ja2zh); no Cantonese.
+fn caiyun_trans_type(src:&str)->Option<&'static str>{
+ match src{"en"=>Some("en2zh"),"ja"=>Some("ja2zh"),_=>None}}
+fn caiyun_translate(text:&str,src:&str,token:&str)->Option<String>{
+ if token.is_empty(){return None;}
+ let trans_type=caiyun_trans_type(src)?;
+ let body=serde_json::json!({"source":text,"trans_type":trans_type,"media":"text","request_id":"nbc-translate"}).to_string();
+ let base=std::env::var("CAIYUN_TRANSLATE_URL").unwrap_or("https://api.interpreter.caiyunai.com/v1/translator".into());
+ let resp=agent().post(&base).set("Content-Type","application/json")
+  .set("X-Authorization",&format!("token {}",token))
+  .timeout(std::time::Duration::from_secs(4)).send_string(&body).ok()?;
+ let v=resp.into_json::<serde_json::Value>().ok()?;
+ match &v["target"]{
+  serde_json::Value::String(t)=>Some(t.clone()).filter(|s|!s.is_empty()),
+  serde_json::Value::Array(a)=>a.first().and_then(|x|x.as_str()).map(|s|s.to_string()).filter(|s|!s.is_empty()),
+  _=>None}
+}
+// ---- MyMemory ----
+// Official: GET api.mymemory.translated.net/get?q=&langpair=en|zh-CN
+// [&de=email]. q max 500 bytes. 5,000 chars/day anonymous by IP,
+// 50,000/day with a valid email in de. No Cantonese pair.
+fn mymemory_fit(ctx:&str,text:&str)->(String,String){
+ let full=build_send_text(ctx,text);
+ if full.len()<=500{return (full,ctx.to_string());}
+ if text.len()<=500{return (text.to_string(),String::new());}
+ // current sentence alone over 500 bytes: truncate on a char boundary
+ let mut cut=500;while !text.is_char_boundary(cut){cut-=1;}
+ (text[..cut].to_string(),String::new())}
+fn mymemory_translate(text:&str,src:&str,email:&str)->Option<String>{
+ if src=="yue"||src=="auto"{return None;}
+ let base=std::env::var("MYMEMORY_TRANSLATE_URL").unwrap_or("https://api.mymemory.translated.net/get".into());
+ let mut url=format!("{}?q={}&langpair={}%7Czh-CN",base,urlencoding(text),src);
+ if !email.is_empty(){url.push_str(&format!("&de={}",urlencoding(email)));}
+ let resp=agent().get(&url).timeout(std::time::Duration::from_secs(4)).call().ok()?;
+ let v=resp.into_json::<serde_json::Value>().ok()?;
+ let status=v["responseStatus"].as_i64().unwrap_or(0);
+ if status!=200{return None;}
+ let out=v["responseData"]["translatedText"].as_str()?.to_string();
+ // quota/refusal notices come back as translatedText with status 200
+ let up=out.to_uppercase();
+ if out.is_empty()||up.contains("QUERY LENGTH LIMIT")||up.contains("INVALID")||up.contains("PLEASE SELECT"){return None;}
+ Some(out)
+}
+// ---- DeepL ----
+// Official: POST /v2/translate, Authorization: DeepL-Auth-Key <key>.
+// Keys ending :fx use api-free.deepl.com, others api.deepl.com.
+// context parameter guides translation, is not translated and not
+// billed. YUE source supported (quality_optimized/default model).
+fn deepl_endpoint(key:&str)->&'static str{
+ if key.ends_with(":fx"){"https://api-free.deepl.com/v2/translate"}else{"https://api.deepl.com/v2/translate"}}
+fn deepl_source_lang(src:&str)->Option<&'static str>{
+ match src{"en"=>Some("EN"),"yue"=>Some("YUE"),"ja"=>Some("JA"),"ko"=>Some("KO"),
+  "fr"=>Some("FR"),"de"=>Some("DE"),"es"=>Some("ES"),_=>None}}
+fn deepl_translate(text:&str,ctx:&str,src:&str,key:&str)->Option<String>{
+ if key.is_empty(){return None;}
+ let mut body=serde_json::json!({"text":[text],"target_lang":"ZH-HANS"});
+ if let Some(sl)=deepl_source_lang(src){body["source_lang"]=serde_json::json!(sl);}
+ if !ctx.trim().is_empty(){body["context"]=serde_json::json!(ctx.trim());}
+ let base=std::env::var("DEEPL_TRANSLATE_URL").unwrap_or_else(|_|deepl_endpoint(key).to_string());
+ let resp=agent().post(&base).set("Authorization",&format!("DeepL-Auth-Key {}",key))
+  .set("Content-Type","application/json").timeout(std::time::Duration::from_secs(4))
+  .send_string(&body.to_string()).ok()?;
+ let v=resp.into_json::<serde_json::Value>().ok()?;
+ v["translations"][0]["text"].as_str().map(|s|s.to_string()).filter(|s|!s.is_empty())
+}
 fn yue_to_mandarin(s:&str)->String{
  let pairs=[("佢哋","他们"),("我哋","我们"),("你哋","你们"),("点解","为什么"),("点样","怎样"),("边度","哪里"),("几时","什么时候"),("而家","现在"),("听日","明天"),("琴日","昨天"),("真系","真的"),("唔系","不是"),("唔好","不要"),("冇","没有"),("仲","还"),("佢","他"),("唔","不"),("咁","这么"),("嘅","的"),("喺","在"),("俾","给"),("睇","看"),("讲","说"),("食","吃"),("饮","喝"),("返","回"),("嚟","来"),("咗","了"),("啲","些"),("乜","什么"),("系","是"),("嘈","吵"),("鸣","鸣"),("声","声"),("听","听"),("钟意","喜欢"),("知","知道"),("识","会"),("谂","想"),("攞","拿"),("畀","给"),("咩","什么"),("嗰","那"),("呢","这"),("个","个"),("啦","了"),("喇","了"),("㗎","的"),("吓","一下"),("先","先"),("至","才"),("晒","完"),("埋","也"),("添","还"),("咋","而已"),("啫","而已"),("㖞","呢"),("咁样","这样"),("噉","这样"),("边个","谁"),("边","哪"),("几多","多少"),("点","怎么"),("做乜","干什么"),("做咩","干什么"),("唔该","谢谢"),("多谢","谢谢"),("早晨","早上好"),("夜晚","晚上"),("晏昼","下午"),("朝早","早上"),("寻日","昨天"),("上昼","上午"),("下昼","下午"),("屋企","家里"),("返工","上班"),("放工","下班"),("返学","上学"),("细路","小孩"),("老豆","爸爸"),("老母","妈妈"),("阿妈","妈妈"),("阿爸","爸爸"),("靓","漂亮"),("衰","坏"),("劲","厉害"),("正","好"),("掂","行"),("得","可以"),("唔得","不行"),("好唔好","好不好"),("系唔系","是不是"),("有冇","有没有"),("去边","去哪"),("嚟自","来自")];
  let mut out=s.to_string();
@@ -451,13 +810,13 @@ fn fetch_text(url:&str)->Option<String>{
 }
 
 // Source variant selection: when the source master playlist offers several
-// renditions, pull the one matching the chosen output resolution instead
-// of always pulling the biggest and downscaling. Rule: smallest height
-// >= target output height (540 out -> 576 Jade rendition; 720 out with
-// only 576/1080 -> 1080, then scale to 720; exact 720 rendition -> 720).
-// All renditions below target -> highest. No RESOLUTION anywhere ->
+// renditions, pull the one CLOSEST to the chosen output resolution
+// (540 out -> 576 Jade rendition; 720 out with only 576/1080 -> 576,
+// diff 144 < 360, output at 576 without upscaling; exact 720 -> 720).
+// Equidistant heights -> higher rendition (quality first); same height
+// -> lowest bandwidth (cheaper pull). No RESOLUTION anywhere ->
 // approximate by BANDWIDTH (target ~6 bit/px: 540->1.75M, 720->3.1M),
-// smallest bandwidth >= target, else highest. Audio-only variants
+// closest bandwidth, equidistant -> higher. Audio-only variants
 // (CODECS present but no video codec) are ignored.
 #[derive(Clone,Debug,PartialEq)]
 struct Variant{url:String,w:u32,h:u32,bw:u64}
@@ -488,25 +847,18 @@ fn pick_variant(vars:&[Variant],target_h:u32)->Option<Variant>{
  if vars.len()==1{return Some(vars[0].clone());}
  let with_h:Vec<&Variant>=vars.iter().filter(|v|v.h>0).collect();
  if !with_h.is_empty(){
-  // smallest height >= target; tie-break lowest bandwidth
-  let mut cands:Vec<&Variant>=with_h.iter().filter(|v|v.h>=target_h).cloned().collect();
-  if !cands.is_empty(){
-   cands.sort_by(|a,b|a.h.cmp(&b.h).then(a.bw.cmp(&b.bw)));
-   return Some(cands[0].clone());
-  }
-  // all below target: highest height, tie-break highest bandwidth
+  // closest height to target; equidistant -> higher; same height -> lowest bw
   let mut all=with_h.clone();
-  all.sort_by(|a,b|b.h.cmp(&a.h).then(b.bw.cmp(&a.bw)));
+  all.sort_by(|a,b|a.h.abs_diff(target_h).cmp(&b.h.abs_diff(target_h))
+   .then(b.h.cmp(&a.h)).then(a.bw.cmp(&b.bw)));
   return Some(all[0].clone());
  }
- // No RESOLUTION info: approximate by bandwidth.
+ // No RESOLUTION info: closest bandwidth to target; equidistant -> higher.
  let target_bw=(target_h as u64)*(target_h as u64)*6;
- let mut cands:Vec<&Variant>=vars.iter().filter(|v|v.bw>=target_bw).collect();
- if !cands.is_empty(){
-  cands.sort_by(|a,b|a.bw.cmp(&b.bw));
-  return Some(cands[0].clone());
- }
- vars.iter().max_by_key(|v|v.bw).cloned()
+ let mut all:Vec<&Variant>=vars.iter().collect();
+ all.sort_by(|a,b|a.bw.abs_diff(target_bw).cmp(&b.bw.abs_diff(target_bw))
+  .then(b.bw.cmp(&a.bw)));
+ Some(all[0].clone())
 }
 // Resolve a channel source to the rendition matching the output res.
 // Non-master sources and fetch failures return the original URL (the
@@ -525,53 +877,220 @@ fn resolve_source(g:&G,ch:&Channel)->String{
  }
  ch.src.clone()
 }
-// Direct HLS segment capture: poll the source playlist and download each
-// new segment as it appears. Steady source cadence (e.g. BBC 3.84s),
-// unlike ffmpeg segment-muxer capture which bursts/gaps on keyframes.
+
+// ---- Segment download: parallel Range parts vs single connection ----
+// NAS->VPS style links can throttle a single TCP connection to ~1Mbps
+// while parallel connections aggregate several times that. A 576p Jade
+// segment (2.34MB) needs ~20s single-connection but ~6s over 4 ranges.
+fn valid_ts(buf:&[u8])->bool{
+ buf.len()>10000&&buf[0]==0x47&&(buf.len()<=188||buf[188]==0x47)
+}
+// "bytes 0-0/2340000" -> Some(2340000); "*" total -> None.
+fn parse_range_total(h:&str)->Option<u64>{
+ h.rsplit('/').next()?.trim().parse::<u64>().ok().filter(|t|*t>0)
+}
+// Split [0,total) into n contiguous inclusive ranges.
+fn range_parts(total:u64,n:u64)->Vec<(u64,u64)>{
+ if total==0||n==0{return vec![];}
+ let n=n.min(total);
+ let chunk=(total+n-1)/n;
+ let mut out=vec![];let mut start=0u64;
+ while start<total{
+  let end=(start+chunk).min(total)-1;
+  out.push((start,end));start=end+1;
+ }
+ out
+}
+fn assemble_parts(parts:Vec<Vec<u8>>,total:u64)->Option<Vec<u8>>{
+ let mut buf=Vec::with_capacity(total as usize);
+ for part in parts{buf.extend_from_slice(&part);}
+ if buf.len() as u64==total{Some(buf)}else{None}
+}
+fn read_body(r:ureq::Response)->Option<Vec<u8>>{
+ use std::io::Read;let mut buf=vec![];
+ r.into_reader().read_to_end(&mut buf).ok().map(|_|buf)
+}
+// Plain single-connection download, 30s timeout for slow links.
+fn download_single(url:&str)->Option<Vec<u8>>{
+ let r=agent().get(url).set("User-Agent","Mozilla/5.0")
+  .timeout(std::time::Duration::from_secs(30)).call().ok()?;
+ if r.status()!=200{return None;}
+ read_body(r).filter(|b|valid_ts(b))
+}
+fn download_range_part(url:&str,start:u64,end:u64)->Option<Vec<u8>>{
+ let r=agent().get(url).set("User-Agent","Mozilla/5.0")
+  .set("Range",&format!("bytes={}-{}",start,end))
+  .timeout(std::time::Duration::from_secs(20)).call().ok()?;
+ if r.status()!=206{return None;}
+ let buf=read_body(r)?;
+ if buf.len() as u64==end-start+1{Some(buf)}else{None}
+}
+// Download one segment to path. Probe with Range bytes=0-0: a 206 with a
+// total length -> 4 parallel range parts assembled in order; a 200 means
+// the server ignores Range, so its body IS the segment (single-connection
+// fallback, no second request); probe failure -> plain single download.
+fn download_segment(url:&str,path:&str)->bool{
+ let probe=agent().get(url).set("User-Agent","Mozilla/5.0")
+  .set("Range","bytes=0-0")
+  .timeout(std::time::Duration::from_secs(30)).call();
+ let buf=match probe{
+  Ok(r) if r.status()==206=>{
+   match r.header("Content-Range").and_then(parse_range_total){
+    Some(total) if total>262144=>{
+     let parts=range_parts(total,4);
+     let handles:Vec<_>=parts.into_iter().map(|(a,b)|{
+      let u=url.to_string();
+      std::thread::spawn(move||download_range_part(&u,a,b))
+     }).collect();
+     let mut chunks=Vec::new();let mut all_ok=true;
+     for h in handles{
+      match h.join(){Ok(Some(c))=>chunks.push(c),_=>{all_ok=false;break;}}
+     }
+     if all_ok{assemble_parts(chunks,total).filter(|b|valid_ts(b))}
+     else{download_single(url)}
+    }
+    _=>download_single(url),
+   }
+  }
+  Ok(r) if r.status()==200=>read_body(r).filter(|b|valid_ts(b)),
+  _=>download_single(url),
+ };
+ match buf{Some(b)=>std::fs::write(path,&b).is_ok(),None=>false}
+}
+// ---- Multi-segment parallel prefetch scheduler (pure logic) ----
+// o11-style sources ignore Range, so per-segment range parallelism does
+// nothing there; instead download up to 4 DIFFERENT segments concurrently
+// (playlist holds ~5) and deliver strictly in seq order. Single-connection
+// throttling (~1Mbps) aggregates ~4x, enough for a 1.76Mbps rendition.
+const PREFETCH_PARALLEL:usize=4;
+const PREFETCH_WINDOW:u64=8;
+#[derive(Default)]
+struct Prefetch{
+ deliver:Option<u64>,
+ queue:std::collections::BTreeMap<u64,String>,
+ inflight:std::collections::BTreeSet<u64>,
+ done:std::collections::BTreeMap<u64,Option<String>>,
+}
+impl Prefetch{
+ // First playlist: start at second-to-last segment (cold-start policy).
+ fn init(&mut self,media_seq:u64,len:usize){
+  if self.deliver.is_none(){self.deliver=Some(media_seq+len.saturating_sub(2) as u64);}
+ }
+ fn known(&self,seq:u64)->bool{
+  self.queue.contains_key(&seq)||self.inflight.contains(&seq)||self.done.contains_key(&seq)
+ }
+ // Enqueue a discovered segment if within the prefetch window ahead of
+ // the delivery point and not already tracked/delivered.
+ fn offer(&mut self,seq:u64,url:String){
+  let d=match self.deliver{Some(d)=>d,None=>return};
+  if seq<d||seq>=d+PREFETCH_WINDOW||self.known(seq){return;}
+  self.queue.insert(seq,url);
+ }
+ // Gap: delivery seq expired from playlist and never started -> jump.
+ fn gap_jump(&mut self,media_seq:u64){
+  if let Some(d)=self.deliver{
+   if media_seq>d&&!self.known(d){self.deliver=Some(media_seq);}
+  }
+ }
+ // Pop up to `max` smallest queued seqs to start downloading.
+ fn startable(&mut self,max:usize)->Vec<(u64,String)>{
+  let mut out=vec![];
+  while self.inflight.len()<max{
+   let seq=match self.queue.keys().next(){Some(s)=>*s,None=>break};
+   let url=self.queue.remove(&seq).unwrap();
+   self.inflight.insert(seq);
+   out.push((seq,url));
+  }
+  out
+ }
+ fn complete(&mut self,seq:u64,path:Option<String>){
+  self.inflight.remove(&seq);
+  self.done.insert(seq,path);
+ }
+ // Drain completed segments in delivery order; None = failed, skip it.
+ fn deliverable(&mut self)->Vec<(u64,Option<String>)>{
+  let mut out=vec![];
+  loop{
+   let d=match self.deliver{Some(d)=>d,None=>break};
+   match self.done.remove(&d){
+    Some(p)=>{out.push((d,p));self.deliver=Some(d+1);}
+    None=>break,
+   }
+  }
+  out
+ }
+}
+// Direct HLS segment capture with multi-segment parallel prefetch: poll
+// the source playlist, download up to 4 upcoming segments concurrently,
+// deliver to the pipeline strictly in seq order. A failed segment is
+// skipped (live: skipping beats stalling); 5 consecutive failures hand
+// back to the ffmpeg capture fallback, same as before.
 fn capture_hls(g:&G,ch:&Channel,gen:u64,url:&str,tx:&std::sync::mpsc::SyncSender<(u64,String)>)->bool{
  let url=url.to_string();
  if fetch_text(&url).is_none(){return false;}
  let capdir=format!("/tmp/{}_cap",ch.id);
- std::fs::remove_dir_all(&capdir).ok(); std::fs::create_dir_all(&capdir).ok();
- let mut next_seq:Option<u64>=None;
- let mut n:u64=0;
+ std::fs::remove_dir_all(&capdir).ok();std::fs::create_dir_all(&capdir).ok();
+ let mut pf=Prefetch::default();
  let mut fail_count:u32=0;
+ let (rtx,rrx)=std::sync::mpsc::channel::<(u64,Option<String>)>();
+ let mut last_poll:Option<std::time::Instant>=None;
  loop{
    {let s=g.lock().unwrap(); if let Some(st)=s.states.get(&ch.id){if st.gen!=gen||st.dead{return true;}}else{return true;}}
-   let pl=match fetch_text(&url){Some(v)=>v,None=>{std::thread::sleep(std::time::Duration::from_millis(800));continue;}};
-   // fMP4 (EXT-X-MAP init segment) or encrypted (EXT-X-KEY) sources cannot
-   // be fed segment-by-segment; hand back to the ffmpeg capture fallback.
-   if pl.contains("#EXT-X-MAP")||pl.contains("#EXT-X-KEY"){return false;}
-   let mut media_seq:u64=0; let mut segs:Vec<String>=vec![];
-   for line in pl.lines(){
-     let line=line.trim();
-     if let Some(v)=line.strip_prefix("#EXT-X-MEDIA-SEQUENCE:"){media_seq=v.trim().parse().unwrap_or(0);}
-     else if !line.is_empty()&&!line.starts_with('#'){segs.push(resolve_url(&url,line));}
-   }
-   if segs.is_empty(){return false;}
-   let start=match next_seq{None=>{let s=media_seq+segs.len().saturating_sub(2) as u64;next_seq=Some(s);s},Some(s)=>s};
-   let mut progressed=false;
-   for (i,seg_url) in segs.iter().enumerate(){
-     let seq_no=media_seq+i as u64;
-     if seq_no<start{continue;}
-     if seq_no>start{next_seq=Some(seq_no);} // gap: jump to available
-     let path=format!("{}/raw{:05}.ts",capdir,n);
-     // P1: 6s timeout (was 10s) + one fast retry; fail_count still counts
-     // one failure per segment after both attempts.
-     let mut ok=false;
-     for attempt in 0..2{
-      ok=agent().get(seg_url).set("User-Agent","Mozilla/5.0").timeout(std::time::Duration::from_secs(6)).call()
-       .map(|r|{let mut buf=vec![];use std::io::Read;let mut rd=r.into_reader();rd.read_to_end(&mut buf).map(|_|buf.len()>10000&&buf[0]==0x47&&(buf.len()<=188||buf[188]==0x47)&&std::fs::write(&path,&buf).is_ok()).unwrap_or(false)}).unwrap_or(false);
-      if ok{break;}
-      if attempt==0{std::thread::sleep(std::time::Duration::from_millis(300));}
+   // Poll playlist at most every 700ms for new segments.
+   if last_poll.map(|t|t.elapsed().as_millis()>=700).unwrap_or(true){
+     last_poll=Some(std::time::Instant::now());
+     if let Some(pl)=fetch_text(&url){
+       // fMP4/encrypted sources cannot be fed segment-by-segment.
+       if pl.contains("#EXT-X-MAP")||pl.contains("#EXT-X-KEY"){return false;}
+       let mut media_seq:u64=0;let mut segs:Vec<String>=vec![];
+       for line in pl.lines(){
+         let line=line.trim();
+         if let Some(v)=line.strip_prefix("#EXT-X-MEDIA-SEQUENCE:"){media_seq=v.trim().parse().unwrap_or(0);}
+         else if !line.is_empty()&&!line.starts_with('#'){segs.push(resolve_url(&url,line));}
+       }
+       if segs.is_empty()&&pf.deliver.is_none(){return false;}
+       pf.init(media_seq,segs.len());
+       pf.gap_jump(media_seq);
+       for (i,seg_url) in segs.iter().enumerate(){
+         pf.offer(media_seq+i as u64,seg_url.clone());
+       }
      }
-     if !ok{fail_count+=1;if fail_count>=5{return false;}std::thread::sleep(std::time::Duration::from_millis(800));break;}
-     fail_count=0;
-     n+=1; next_seq=Some(seq_no+1); progressed=true;
-     let seq={let mut s=g.lock().unwrap();let st=s.states.get_mut(&ch.id).unwrap();st.seq+=1;st.seq};
-     if tx.send((seq,path)).is_err(){return true;}
    }
-   if !progressed{std::thread::sleep(std::time::Duration::from_millis(700));}
+   // Start downloads up to the parallelism cap.
+   for (seq_no,seg_url) in pf.startable(PREFETCH_PARALLEL){
+     let path=format!("{}/raw{:05}.ts",capdir,seq_no%100000);
+     let rtx2=rtx.clone();
+     std::thread::spawn(move||{
+       let mut ok=false;
+       for attempt in 0..2{
+         ok=download_segment(&seg_url,&path);
+         if ok{break;}
+         if attempt==0{std::thread::sleep(std::time::Duration::from_millis(300));}
+       }
+       let _=rtx2.send((seq_no,if ok{Some(path)}else{None}));
+     });
+   }
+   // Collect finished downloads (brief wait so the loop does not spin).
+   match rrx.recv_timeout(std::time::Duration::from_millis(120)){
+     Ok((seq_no,path))=>{pf.complete(seq_no,path);
+       while let Ok((s2,p2))=rrx.try_recv(){pf.complete(s2,p2);}}
+     Err(std::sync::mpsc::RecvTimeoutError::Timeout)=>{}
+     Err(std::sync::mpsc::RecvTimeoutError::Disconnected)=>return true,
+   }
+   // Deliver in seq order; first segment does not wait for later ones.
+   for (_seq_no,path) in pf.deliverable(){
+     match path{
+       Some(path)=>{
+         fail_count=0;
+         let seq={let mut s=g.lock().unwrap();let st=s.states.get_mut(&ch.id).unwrap();st.seq+=1;st.seq};
+         if tx.send((seq,path)).is_err(){return true;}
+       }
+       None=>{
+         fail_count+=1;
+         if fail_count>=5{return false;}
+       }
+     }
+   }
  }
 }
 
@@ -648,14 +1167,17 @@ fn pipeline(g:G,ch:Channel,gen:u64,keep_stale:bool){
    std::thread::spawn(move||{
      let mut sv=sv;
      let mut first_seg=true; let mut first_asr=true;
+     let mut prev_text=String::new(); // previous segment ASR text (context/merge source)
      // P1: SenseVoice daemon reader thread so reads can time out
      // (12s; first recognition after spawn 20s for model load). Queue
      // wait for the ASR permit happens before this and is not counted.
      // On timeout/EOF the daemon is killed+waited (no zombie) and respawned
      // for the next segment; this segment simply gets no subtitle rather
      // than stalling the pipeline or cold-starting Whisper (~9.6s).
-     let spawn_sv=|g:&G,name:&str|->Option<(std::process::Child,std::process::ChildStdin,std::sync::mpsc::Receiver<String>)>{
-       let mut child=Command::new("python3").arg(format!("{}/sensevoice.py",app_dir())).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+     let spawn_sv=|g:&G,name:&str,lang:&str|->Option<(std::process::Child,std::process::ChildStdin,std::sync::mpsc::Receiver<String>)>{
+       // lock recognition to the channel language instead of auto-guess;
+       // sensevoice.py validates against auto/zh/en/ja/ko/yue
+       let mut child=Command::new("python3").arg(format!("{}/sensevoice.py",app_dir())).env("SENSEVOICE_LANG",lang).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
        let stdin=child.stdin.take()?;
        let stdout=child.stdout.take()?;
        let (ltx,lrx)=std::sync::mpsc::channel::<String>();
@@ -678,7 +1200,7 @@ fn pipeline(g:G,ch:Channel,gen:u64,keep_stale:bool){
       // segment's burned text is blank.
       if first_seg{
         first_seg=false;
-        if ch2.engine!="whisper"&&sv.is_none(){sv=spawn_sv(&g2,&ch2.name);}
+        if ch2.engine!="whisper"&&sv.is_none(){sv=spawn_sv(&g2,&ch2.name,&ch2.lang);}
         log(&g2,format!("[{}] 冷启动首分片快速通道（无字幕，字幕自第二分片起）",ch2.name));
         if tx2.send((seq,raw,dur,String::new(),false,wav)).is_err(){break;}
         continue;
@@ -700,7 +1222,7 @@ fn pipeline(g:G,ch:Channel,gen:u64,keep_stale:bool){
        AsrAcquire::Cancelled=>{log(&g2,format!("[{}] 频道已停止，放弃排队识别",ch2.name));None}
       };
       if permit.is_some()&&ch2.engine!="whisper"{
-        if sv.is_none(){sv=spawn_sv(&g2,&ch2.name);}
+        if sv.is_none(){sv=spawn_sv(&g2,&ch2.name,&ch2.lang);}
         let mut sv_dead=false;
         if let Some((_,stdin,lrx))=&mut sv{
           if writeln!(stdin,"{}",wav).is_err()||stdin.flush().is_err(){sv_dead=true;}
@@ -734,9 +1256,27 @@ fn pipeline(g:G,ch:Channel,gen:u64,keep_stale:bool){
       }
       drop(permit); // recognition done; translation is network-only
       let sl=if ch2.lang=="auto"{"auto"}else{&ch2.lang};
-      let (zh,is_orig)=if text.is_empty()||text.to_lowercase().contains("music"){(String::new(),false)}
-        else if is_cjk(&text)&&ch2.lang=="auto"&&ch2.tmode!="local"{(text.clone(),false)}
-        else{translate_chain(&g2,&ch2,&text,sl)};
+      let (zh,is_orig)=if text.is_empty()||text.to_lowercase().contains("music"){
+        prev_text.clear(); // silence/music: drop stale context
+        (String::new(),false)}
+        else if is_cjk(&text)&&ch2.lang=="auto"&&ch2.tmode!="local"{
+        prev_text=text.clone();
+        (text.clone(),false)}
+        else{
+        // sentence cut by the segment boundary -> merge and translate
+        // the whole sentence; otherwise send previous sentence as
+        // context so pronouns/references resolve correctly
+        let (cur,ctx)=if is_continuation(&prev_text,&text){
+          log(&g2,format!("[{}] 断句合并翻译",ch2.name));
+          (merge_cut(&prev_text,&text),String::new())
+        }else{
+          (text.clone(),context_of(&prev_text))
+        };
+        let r=translate_chain(&g2,&ch2,&cur,sl,&ctx);
+        // keep the merged sentence so a 3-way cut keeps accumulating;
+        // cap stored history at 200 chars (context_of caps at 80 anyway)
+        prev_text=if cur.chars().count()>200{cur.chars().skip(cur.chars().count()-200).collect()}else{cur};
+        r};
       log(&g2,format!("[{}] {} -> {}",ch2.name,text.chars().take(60).collect::<String>(),zh.chars().take(40).collect::<String>()));
       if tx2.send((seq,raw,dur,zh,is_orig,wav)).is_err(){break;}
      }
@@ -752,8 +1292,8 @@ fn pipeline(g:G,ch:Channel,gen:u64,keep_stale:bool){
   // shown as-is, word-truncated, never cleaned into a blank.
   let maxchars={let s=g.lock().unwrap();s.maxchars};
   let sub_text=if zh.is_empty(){" ".to_string()}
-    else if is_orig{truncate_words(&zh,(maxchars*2)as usize)}
-    else{let c=clean(&zh,maxchars);if c.is_empty(){truncate_words(&zh,(maxchars*2)as usize)}else{c}};
+    else if is_orig{tail_display(&zh,(maxchars*2)as usize)}
+    else{let c=clean_tail(&zh,maxchars);if c.is_empty(){tail_display(&zh,(maxchars*2)as usize)}else{c}};
   std::fs::write(&sub,sub_text).ok();
   // Never upscale: if the pulled rendition is below the chosen output
   // height, output at source height (even) instead of stretching.
@@ -868,6 +1408,24 @@ fn base64_decode(s:&str)->String{
   buf=(buf<<6)|v;bits+=6;if bits>=8{bits-=8;out.push((buf>>bits)as u8);}}
  String::from_utf8_lossy(&out).into_owned()
 }
+// Public base URL for subscription/channel links.
+// Behind a reverse proxy (DSM HTTPS 1243 -> container HTTP), the proxy
+// sends X-Forwarded-Proto: https and the original Host (with port);
+// generated links must then be https://host:1243/... so players keep
+// using the encrypted entry. Direct LAN access (no forwarded proto)
+// keeps the historical http://hostname:SUB_PORT form.
+fn base_url(raw_host:&str,forwarded_proto:Option<&str>,sub_port:&str)->String{
+ // First value only (proxies may append ", ..."), keep host[:port] as sent.
+ let host=raw_host.split(',').next().unwrap_or("").trim();
+ let host_ok=!host.is_empty()&&host.chars().all(|c|c.is_ascii_alphanumeric()||matches!(c,'.'|'-'|':'|'['|']'));
+ let proto=forwarded_proto.unwrap_or("").split(',').next().unwrap_or("").trim().to_ascii_lowercase();
+ if proto=="https"&&host_ok{
+  return format!("https://{}",host);
+ }
+ let hostname=host.split(':').next().unwrap_or("").trim();
+ let hostname=if hostname.is_empty(){"127.0.0.1"}else{hostname};
+ format!("http://{}:{}",hostname,sub_port)
+}
 fn handle(mut req:tiny_http::Request,g:G){
   let url=req.url().to_string();
 
@@ -888,35 +1446,46 @@ fn handle(mut req:tiny_http::Request,g:G){
       }
     }
   }
-  let raw_host=req.headers().iter().find(|h|["x-forwarded-host","host"].contains(&h.field.as_str().to_ascii_lowercase().as_str())).map(|h|h.value.as_str().to_string()).unwrap_or_default();
-  let hostname=raw_host.split(':').next().unwrap_or("").trim().to_string();
+  let header_val=|name:&str|req.headers().iter().find(|h|h.field.as_str().to_ascii_lowercase()==name).map(|h|h.value.as_str().to_string());
+  let raw_host=header_val("x-forwarded-host").or_else(||header_val("host")).unwrap_or_default();
   let sub_port=std::env::var("SUB_PORT").unwrap_or("1239".into());
-  let host=if hostname.is_empty()||hostname=="localhost"||hostname=="127.0.0.1"{format!("{}:{}",hostname,sub_port)}else{format!("{}:{}",hostname,sub_port)};
+  let host=base_url(&raw_host,header_val("x-forwarded-proto").as_deref(),&sub_port);
   if url=="/"||url=="/index.html"{
    let (chs,keys,fontsize,bottom,maxchars,res,idle,maxch,asrmax,logs,states)={let s=g.lock().unwrap();
-     (s.channels.clone(),(!s.azure_key.is_empty(),s.azure_region.clone(),!s.tencent_id.is_empty()&&!s.tencent_key.is_empty(),!s.volc_ak.is_empty()&&!s.volc_sk.is_empty(),!s.niu_key.is_empty()),s.fontsize,s.bottom,s.maxchars,s.res,s.idle,s.maxch,s.asrmax,s.log.join("\n"),
+     (s.channels.clone(),(!s.azure_key.is_empty(),s.azure_region.clone(),!s.tencent_id.is_empty()&&!s.tencent_key.is_empty(),!s.volc_ak.is_empty()&&!s.volc_sk.is_empty(),!s.niu_key.is_empty(),!s.aliyun_id.is_empty()&&!s.aliyun_secret.is_empty(),!s.huawei_ak.is_empty()&&!s.huawei_sk.is_empty()&&!s.huawei_project.is_empty(),s.huawei_project.clone(),s.huawei_region.clone(),!s.caiyun_token.is_empty(),!s.mymemory_email.is_empty(),!s.deepl_key.is_empty(),!s.admin_hash.is_empty()),s.fontsize,s.bottom,s.maxchars,s.res,s.idle,s.maxch,s.asrmax,s.log.join("\n"),
       s.states.iter().map(|(k,v)|(k.clone(),(v.running&&!v.dead,v.last_req.elapsed().as_secs()))).collect::<HashMap<_,_>>())};
    let mut group_map:Vec<(String,String)>=vec![];
    for c in &chs{let (run,idle)=states.get(&c.id).cloned().unwrap_or((false,0));
      let status=if run{format!("翻译中（{}秒前有分片请求）",idle)}else{"待机".to_string()};
      let dot=if run{"#2ecc71"}else{"#888"};
      let tile=format!("<div class=tile><div class=tname>{}</div><div class=tsub>{} · {} · {}</div><div class=tstatus><span class=dot style=\"background:{} \"></span>{}</div><div class=btns><button class=bedit onclick=\"edit('{}')\">编辑</button><button class=bdel onclick=\"del('{}')\">删除</button></div></div>",
-       c.name,c.engine,c.lang,match c.tmode.as_str(){"local"=>"本地模型","google"=>"谷歌","azure"=>"微软","tencent"=>"腾讯","volc"=>"火山","niu"=>"小牛",_=>"在线自动"},dot,status,c.id,c.id); if let Some(e)=group_map.iter_mut().find(|e|e.0==c.group){e.1.push_str(&tile);}else{group_map.push((c.group.clone(),tile));}}
+       c.name,c.engine,c.lang,match c.tmode.as_str(){"local"=>"本地模型","google"=>"谷歌","azure"=>"微软","tencent"=>"腾讯","volc"=>"火山","niu"=>"小牛","aliyun"=>"阿里云","huawei"=>"华为云","caiyun"=>"彩云小译","mymemory"=>"MyMemory","deepl"=>"DeepL",_=>"在线自动"},dot,status,c.id,c.id); if let Some(e)=group_map.iter_mut().find(|e|e.0==c.group){e.1.push_str(&tile);}else{group_map.push((c.group.clone(),tile));}}
    let mut rows=String::new(); let mut gpages=String::new(); for (gi,(gname,tiles)) in group_map.iter().enumerate(){
      let count=chs.iter().filter(|c|&c.group==gname).count();
      rows.push_str(&format!("<div class=\"gcard\" onclick=\"openGroup({})\" oncontextmenu=\"return renameGroup(\'{}\')\" ontouchstart=\"lpStart(event,\'{}\')\" ontouchmove=\"lpMove(event)\" ontouchend=\"lpEnd()\" ontouchcancel=\"lpEnd()\"><div class=\"gname\">{}</div><div class=\"gcount\">{} 个频道 ›</div></div>",gi,gname,gname,gname,count));
      gpages.push_str(&format!("<div class=\"gpage\" id=\"grp{}\"><button class=\"bback\" onclick=\"closeGroup()\">‹ 返回分组</button><div class=\"sec\">{}</div><div class=\"grid\">{}</div></div>",gi,gname,tiles));}
    let group_opts:String=group_map.iter().map(|e|format!("<option value=\"{}\"></option>",e.0)).collect();
    let running_n=states.values().filter(|v|v.0).count();
-   let (qmonth,qazure,qvolc,qtencent,qniu_month,qniu_today)=usage_current();
+   let (qmonth,qmap,qniu_today,qmm_today,qdeepl_total)=usage_current();
+   let qu=|svc:&str|qmap.get(svc).cloned().unwrap_or(0);
    let mut qcards=String::new();
-   if keys.0{qcards.push_str(&quota_card("微软翻译",qazure,QUOTA_LIMIT,"本月",""));}
-   if keys.3{qcards.push_str(&quota_card("火山翻译",qvolc,QUOTA_LIMIT,"本月",""));}
-   if keys.2{qcards.push_str(&tencent_card(qtencent));}
-   if keys.4{qcards.push_str(&quota_card("小牛翻译",qniu_today,NIU_DAY_LIMIT,"今日",&format!("；本月累计 {} 字符",fmt_num(qniu_month))));}
-   if qcards.is_empty(){qcards.push_str("<div class=\"quota\"><div class=\"qsub\">密钥页填写密钥后，这里显示对应服务的额度计数（微软/火山每月 200 万字免费，腾讯按量计费，小牛每天 20 万字免费）</div></div>");}
+   if keys.0{qcards.push_str(&quota_card("微软翻译",qu("azure"),QUOTA_LIMIT,"本月",""));}
+   if keys.3{qcards.push_str(&quota_card("火山翻译",qu("volc"),QUOTA_LIMIT,"本月",""));}
+   if keys.5{qcards.push_str(&quota_card("阿里云翻译",qu("aliyun"),MILLION_LIMIT,"本月",""));}
+   if keys.6{qcards.push_str(&quota_card("华为云翻译",qu("huawei"),MILLION_LIMIT,"本月","；华为云 NLP 已公告下线，以官网为准"));}
+   if keys.9{qcards.push_str(&quota_card("彩云小译",qu("caiyun"),MILLION_LIMIT,"本月","；新用户赠送 100 万字有效期 1 个月，以官网为准"));}
+   if keys.11{qcards.push_str(&quota_card("DeepL 翻译",qdeepl_total,MILLION_LIMIT,"累计","；新注册总量 100 万字不重置，上下文不计费"));}
+   qcards.push_str(&quota_card("MyMemory",qmm_today,if keys.10{MYMEMORY_DAY_LIMIT}else{5_000},"今日",if keys.10{"；已填邮箱，每天 5 万字免费"}else{"；未填邮箱，每天 5 千字免费，密钥页填邮箱升到 5 万"}));
+   if keys.2{qcards.push_str(&tencent_card(qu("tencent")));}
+   if keys.4{qcards.push_str(&quota_card("小牛翻译",qniu_today,NIU_DAY_LIMIT,"今日",&format!("；本月累计 {} 字符",fmt_num(qu("niu")))));}
+   if !keys.0&&!keys.3&&!keys.5&&!keys.6&&!keys.9&&!keys.11&&!keys.2&&!keys.4{qcards.push_str("<div class=\"quota\"><div class=\"qsub\">密钥页填写密钥后，这里显示对应服务的额度计数（微软/火山每月 200 万字免费，阿里云/华为云/彩云每月 100 万字免费，DeepL 总量 100 万字，腾讯按量计费，小牛每天 20 万字免费）</div></div>");}
    let quota_html=format!("<div class=\"sec\">翻译额度（{}）</div><div class=\"quotas\">{}</div>",qmonth,qcards);
    let sel_res=|v:u32|if v==res{" selected"}else{""};
+   let st=|b:bool|if b{"已设置"}else{"未设置"};
+   let cls=|b:bool|if b{" on"}else{""};
+   let (azst,tcst,vcst,nust,alst,hwst,cyst,dlst,adst)=(st(keys.0),st(keys.2),st(keys.3),st(keys.4),st(keys.5),st(keys.6),st(keys.9),st(keys.11),st(keys.12));
+   let (azcls,tccls,vccls,nucls,alcls,hwcls,cycls,dlcls,adcls)=(cls(keys.0),cls(keys.2),cls(keys.3),cls(keys.4),cls(keys.5),cls(keys.6),cls(keys.9),cls(keys.11),cls(keys.12));
+   let mmst=if keys.10{"已填写"}else{"未填写"}; let mmcls=cls(keys.10);
    let html=format!(r#"<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>实时翻译</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='.55' stop-color='%234f46e5'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='4' y='4' width='120' height='120' rx='28' fill='url(%23g)'/%3E%3Cpath d='M30 24 h44 a14 14 0 0 1 14 14 v22 a14 14 0 0 1 -14 14 H48 l-16 14 v-14 h-2 a14 14 0 0 1 -14 -14 V38 a14 14 0 0 1 14 -14 Z' fill='%23fff'/%3E%3Ctext x='52' y='63' font-family='sans-serif' font-size='36' font-weight='700' fill='%232563eb' text-anchor='middle'%3E%E6%96%87%3C/text%3E%3Cpath d='M62 62 h36 a14 14 0 0 1 14 14 v16 a14 14 0 0 1 -14 14 h-4 v12 l-15 -12 H62 a14 14 0 0 1 -14 -14 V76 a14 14 0 0 1 14 -14 Z' fill='%23dbeafe'/%3E%3Ctext x='80' y='97' font-family='sans-serif' font-size='32' font-weight='700' fill='%237c3aed' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E"><style>
 *{{box-sizing:border-box}}body{{font-family:-apple-system,sans-serif;margin:0;background:#0f1420;color:#eef2f7;padding:20px 16px 110px}}
 .brand{{display:flex;align-items:center;gap:12px;margin:6px 0 4px}}.brand svg{{width:46px;height:46px;flex:none;border-radius:12px;box-shadow:0 6px 18px rgba(79,70,229,.45)}}
@@ -964,8 +1533,36 @@ pre{{background:#0a0f1c;color:#9fb4d0;border-radius:16px;padding:14px;white-spac
 .gpage{{display:none}}.bback{{background:#182238;color:#4da3ff;margin:10px 0}}
 .tabbar{{position:fixed;left:0;right:0;bottom:0;z-index:999;box-shadow:0 -2px 12px rgba(0,0,0,.4);background:#0a0f1c;display:flex;text-align:center;padding:10px 8px calc(10px + env(safe-area-inset-bottom));z-index:9}}
 .tab{{flex:1;color:#93a7c9;font-size:12px;cursor:pointer}}.tab .ic{{font-size:21px;display:block}}.tab.on{{color:#4da3ff}}
+
+.klist{{background:#182238;border-radius:18px;padding:6px 16px;margin:10px 0}}
+.krow{{display:flex;align-items:center;gap:10px;width:100%;background:none;color:#eef2f7;padding:13px 2px;border-bottom:1px solid #243354;border-radius:0;text-align:left;font-size:16px}}
+.krow:last-child{{border-bottom:0}}
+.kname{{flex:1;font-weight:600}}
+.kstat{{font-size:13px;color:#93a7c9;font-weight:400}}
+.kstat.on{{color:#22c55e}}
+.karr{{color:#5b729c;font-size:20px;line-height:1}}
+.kmodal{{display:none;position:fixed;inset:0;z-index:1000;background:rgba(4,8,16,.72)}}
+.kmodal.on{{display:flex;align-items:flex-end;justify-content:center}}
+.ksheet{{background:#182238;width:100%;max-width:560px;max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}}
+@media(min-width:640px){{.kmodal.on{{align-items:center}}.ksheet{{border-radius:22px;margin:16px}}}}
+.khead{{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:700;margin-bottom:4px}}
+.kx{{background:#243354;color:#c6d4ea;width:38px;height:38px;padding:0;border-radius:50%;font-size:20px;line-height:1}}
+.ksheet label:first-of-type{{margin-top:8px}}
+.kbtns{{display:flex;gap:10px;margin-top:16px}}
+.bcancel{{flex:1;background:#243354;color:#c6d4ea;padding:16px;font-size:16px}}
+.bsave{{flex:2;background:#2563eb;color:#fff;padding:16px;font-size:16px}}
+.kico{{width:36px;height:36px;flex:none;border-radius:11px;background:var(--kc,#2563eb);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700}}
+.krow:not(.on) .kico{{filter:grayscale(.75);opacity:.45}}
+.krow:not(.on) .kname{{color:#a9b8cf}}
+.krow{{position:relative}}
+.krow::before{{content:"";position:absolute;left:-16px;top:12px;bottom:12px;width:4px;border-radius:3px;background:var(--kc,#2563eb)}}
+.krow:not(.on)::before{{opacity:.35}}
+.ksheet{{border-top:4px solid var(--kc,#2563eb)}}
+.khead span{{color:color-mix(in srgb,var(--kc,#4da3ff) 62%,#fff)}}
+.bsave{{background:var(--kc,#2563eb)}}
+
 </style></head><body>
-<div class="brand"><svg viewBox='0 0 128 128' role='img' aria-label='translate logo'><defs><linearGradient id='lg' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#2563eb'/><stop offset='.55' stop-color='#4f46e5'/><stop offset='1' stop-color='#8b5cf6'/></linearGradient></defs><rect x='4' y='4' width='120' height='120' rx='28' fill='url(#lg)'/><path d='M30 24 h44 a14 14 0 0 1 14 14 v22 a14 14 0 0 1 -14 14 H48 l-16 14 v-14 h-2 a14 14 0 0 1 -14 -14 V38 a14 14 0 0 1 14 -14 Z' fill='#fff'/><text x='52' y='63' font-family='sans-serif' font-size='36' font-weight='700' fill='#2563eb' text-anchor='middle'>文</text><path d='M62 62 h36 a14 14 0 0 1 14 14 v16 a14 14 0 0 1 -14 14 h-4 v12 l-15 -12 H62 a14 14 0 0 1 -14 -14 V76 a14 14 0 0 1 14 -14 Z' fill='#dbeafe'/><text x='80' y='97' font-family='sans-serif' font-size='32' font-weight='700' fill='#7c3aed' text-anchor='middle'>A</text></svg><h1>实时翻译</h1></div><div class="sub">订阅：<a href="/sub.m3u">http://{}/sub.m3u</a></div>
+<div class="brand"><svg viewBox='0 0 128 128' role='img' aria-label='translate logo'><defs><linearGradient id='lg' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#2563eb'/><stop offset='.55' stop-color='#4f46e5'/><stop offset='1' stop-color='#8b5cf6'/></linearGradient></defs><rect x='4' y='4' width='120' height='120' rx='28' fill='url(#lg)'/><path d='M30 24 h44 a14 14 0 0 1 14 14 v22 a14 14 0 0 1 -14 14 H48 l-16 14 v-14 h-2 a14 14 0 0 1 -14 -14 V38 a14 14 0 0 1 14 -14 Z' fill='#fff'/><text x='52' y='63' font-family='sans-serif' font-size='36' font-weight='700' fill='#2563eb' text-anchor='middle'>文</text><path d='M62 62 h36 a14 14 0 0 1 14 14 v16 a14 14 0 0 1 -14 14 h-4 v12 l-15 -12 H62 a14 14 0 0 1 -14 -14 V76 a14 14 0 0 1 14 -14 Z' fill='#dbeafe'/><text x='80' y='97' font-family='sans-serif' font-size='32' font-weight='700' fill='#7c3aed' text-anchor='middle'>A</text></svg><h1>实时翻译</h1></div><div class="sub">订阅：<a href="/sub.m3u">{}/sub.m3u</a></div>
 <div class="page on" id="pg-ch"><div class="stats"><div class="stat dark"><div class="n">{}</div><div class="l">频道</div></div><div class="stat"><div class="n" style="color:#22c55e">{}</div><div class="l">翻译中</div></div><div class="stat"><select id="res2" onchange="setRes(this.value)" style="background:transparent;border:none;color:#eef2f7;font-size:20px;font-weight:700;text-align:center;width:100%;padding:0"><option value="360"{}>360p</option><option value="540"{}>540p</option><option value="720"{}>720p</option><option value="1080"{}>1080p</option></select><div class="l">输出分辨率</div></div></div>
 {}
 <div class="grow" id="grow">{}</div>{}
@@ -973,7 +1570,7 @@ pre{{background:#0a0f1c;color:#9fb4d0;border-radius:16px;padding:14px;white-spac
 <input type="hidden" id="cid"><input type="text" id="name" placeholder="频道名"><input type="text" id="logo" placeholder="频道图标链接（可空）"><input type="text" id="src" placeholder="HLS 链接 m3u8">
 <select id="lang"><option value="auto">源语言：自动</option><option value="yue">粤语→普通话（微软）</option><option value="en">英语（谷歌）</option><option value="ja">日语</option><option value="ko">韩语</option><option value="fr">法语</option><option value="de">德语</option><option value="es">西班牙语</option></select>
 <select id="engine"><option value="auto">识别：自动（SenseVoice优先）</option><option value="sensevoice">SenseVoice（中英日韩粤）</option><option value="whisper">Whisper（99语言）</option></select>
-<select id="tmode"><option value="online">翻译方式：在线自动（粤语微软→腾讯，英文谷歌）</option><option value="google">在线：谷歌（适合英/日/韩/法/德/西等外语，不支持粤语，免费）</option><option value="azure">在线：微软（适合粤语→普通话，也支持外语，200万字/月免费）</option><option value="tencent">在线：腾讯（适合粤语→普通话备用，外语也可）</option><option value="volc">在线：火山引擎（适合外语，200万字/月免费，需填AK/SK）</option><option value="niu">在线：小牛翻译（适合外语，20万字/天免费，需填APIKEY）</option><option value="local">翻译方式：本地模型（粤语词典转换，不联网；英文保留原文）</option></select>
+<select id="tmode"><option value="online">翻译方式：在线自动（微软→火山→阿里→华为→彩云→DeepL→MyMemory→谷歌→腾讯→小牛，粤语只走支持的）</option><option value="google">在线：谷歌（适合英/日/韩/法/德/西等外语，不支持粤语，免费）</option><option value="azure">在线：微软（适合粤语→普通话，也支持外语，200万字/月免费）</option><option value="tencent">在线：腾讯（适合粤语→普通话备用，外语也可）</option><option value="volc">在线：火山引擎（适合外语，200万字/月免费，需填AK/SK）</option><option value="niu">在线：小牛翻译（适合外语，20万字/天免费，需填APIKEY）</option><option value="aliyun">在线：阿里云（支持粤语→普通话和外语，100万字/月免费，需填AccessKey）</option><option value="huawei">在线：华为云（英译中，100万字/月免费，需填AK/SK/项目ID；NLP已公告下线）</option><option value="caiyun">在线：彩云小译（英/日译中，不支持粤语，需填Token）</option><option value="deepl">在线：DeepL（支持粤语和外语，上下文不计费，需填Auth Key）</option><option value="mymemory">在线：MyMemory（免密钥，填邮箱5万字/天，不支持粤语）</option><option value="local">翻译方式：本地模型（粤语词典转换，不联网；英文保留原文）</option></select>
 <input type="text" id="group" list="grouplist" placeholder="分组（选已有或输入新分组名）"><datalist id="grouplist">{}</datalist>
 <button class="bmain" onclick="add()">保存频道</button></div>
 </div><div class="page" id="pg-sub"><div class="sec">字幕与播放设置</div><div class="panel">
@@ -986,28 +1583,37 @@ pre{{background:#0a0f1c;color:#9fb4d0;border-radius:16px;padding:14px;white-spac
 <label>同时识别频道数 <b id="asv">{}</b></label><input type="range" min="1" max="4" value="{}" id="asrmax">
 <button class="bmain" onclick="setStyle()">应用设置</button></div>
 
-</div><div class="page" id="pg-key"><div class="sec">翻译密钥</div><div class="panel">
-<label>微软 Azure 密钥 <b>{}</b></label><input type="password" id="azk" placeholder="留空不改">
-<label>微软区域</label><input type="text" id="azr" value="{}">
-<label>腾讯 SecretId <b>{}</b></label><input type="password" id="tci" placeholder="留空不改">
-<label>腾讯 SecretKey</label><input type="password" id="tck" placeholder="留空不改">
-<label>火山引擎 AK <b>{}</b></label><input type="password" id="vak" placeholder="留空不改">
-<label>火山引擎 SK</label><input type="password" id="vsk" placeholder="留空不改">
-<label>小牛翻译 APIKEY <b>{}</b></label><input type="password" id="nuk" placeholder="留空不改">
-<div class="status">谷歌免费接口无需密钥。密钥只存服务器本地，请用 https 打开本页。</div>
-<button class="bmain" onclick="setKeys()">保存密钥</button></div>
-<div class="sec">管理员密码</div><div class="panel">
-<label>设置 / 修改密码（至少4位）</label><input type="password" id="adpw" placeholder="新密码">
-<div class="status">设置后打开管理页需输密码（浏览器可记住）；订阅和播放不受影响。</div>
-<button class="bmain" onclick="setPass()">保存密码</button></div>
+</div><div class="page" id="pg-key"><div class="sec">翻译密钥</div><div class="klist">
+<button class="krow{azcls}" style="--kc:#1f9cf0" onclick="openKey('k-azure')"><span class="kico">微</span><span class="kname">微软 Azure</span><span class="kstat{azcls}">{azst}</span><span class="karr">›</span></button>
+<button class="krow{tccls}" style="--kc:#00a6a6" onclick="openKey('k-tencent')"><span class="kico">腾</span><span class="kname">腾讯云</span><span class="kstat{tccls}">{tcst}</span><span class="karr">›</span></button>
+<button class="krow{vccls}" style="--kc:#f04e23" onclick="openKey('k-volc')"><span class="kico">火</span><span class="kname">火山引擎</span><span class="kstat{vccls}">{vcst}</span><span class="karr">›</span></button>
+<button class="krow{nucls}" style="--kc:#2f9e44" onclick="openKey('k-niu')"><span class="kico">牛</span><span class="kname">小牛翻译</span><span class="kstat{nucls}">{nust}</span><span class="karr">›</span></button>
+<button class="krow{alcls}" style="--kc:#e8590c" onclick="openKey('k-aliyun')"><span class="kico">阿</span><span class="kname">阿里云</span><span class="kstat{alcls}">{alst}</span><span class="karr">›</span></button>
+<button class="krow{hwcls}" style="--kc:#d90429" onclick="openKey('k-huawei')"><span class="kico">华</span><span class="kname">华为云</span><span class="kstat{hwcls}">{hwst}</span><span class="karr">›</span></button>
+<button class="krow{cycls}" style="--kc:#9333ea" onclick="openKey('k-caiyun')"><span class="kico">彩</span><span class="kname">彩云小译</span><span class="kstat{cycls}">{cyst}</span><span class="karr">›</span></button>
+<button class="krow{dlcls}" style="--kc:#4c5fd5" onclick="openKey('k-deepl')"><span class="kico">D</span><span class="kname">DeepL</span><span class="kstat{dlcls}">{dlst}</span><span class="karr">›</span></button>
+<button class="krow{mmcls}" style="--kc:#0891b2" onclick="openKey('k-mymemory')"><span class="kico">M</span><span class="kname">MyMemory</span><span class="kstat{mmcls}">{mmst}</span><span class="karr">›</span></button>
+<button class="krow{adcls}" style="--kc:#6b7686" onclick="openKey('k-admin')"><span class="kico">密</span><span class="kname">管理员密码</span><span class="kstat{adcls}">{adst}</span><span class="karr">›</span></button>
+</div><div class="status">点平台名填写或修改密钥。谷歌免费接口无需密钥。密钥只存服务器本地，请用 https 打开本页。</div>
+<div class="kmodal" id="k-azure" style="--kc:#1f9cf0" data-api="/api/style" onclick="if(event.target===this)closeKey(this)"><div class="ksheet"><div class="khead"><span>微软 Azure</span><button class="kx" onclick="closeKey(this.closest('.kmodal'))">×</button></div><label>Azure 密钥 <b>{azst}</b></label><input type="password" data-k="azure_key" placeholder="留空不改"><label>区域</label><input type="text" data-k="azure_region" value="{azrg}"><div class="status">微软翻译每月 200 万字免费，支持粤语→普通话和外语；超额后自动切备用服务。</div><div class="kbtns"><button class="bcancel" onclick="closeKey(this.closest('.kmodal'))">取消</button><button class="bsave" onclick="saveKey(this)">保存</button></div></div></div>
+<div class="kmodal" id="k-tencent" style="--kc:#00a6a6" data-api="/api/style" onclick="if(event.target===this)closeKey(this)"><div class="ksheet"><div class="khead"><span>腾讯云</span><button class="kx" onclick="closeKey(this.closest('.kmodal'))">×</button></div><label>SecretId <b>{tcst}</b></label><input type="password" data-k="tencent_id" placeholder="留空不改"><label>SecretKey</label><input type="password" data-k="tencent_key" placeholder="留空不改"><div class="status">腾讯机器翻译，支持粤语→普通话；免费资源包已停发，按量计费。</div><div class="kbtns"><button class="bcancel" onclick="closeKey(this.closest('.kmodal'))">取消</button><button class="bsave" onclick="saveKey(this)">保存</button></div></div></div>
+<div class="kmodal" id="k-volc" style="--kc:#f04e23" data-api="/api/style" onclick="if(event.target===this)closeKey(this)"><div class="ksheet"><div class="khead"><span>火山引擎</span><button class="kx" onclick="closeKey(this.closest('.kmodal'))">×</button></div><label>AK <b>{vcst}</b></label><input type="password" data-k="volc_ak" placeholder="留空不改"><label>SK</label><input type="password" data-k="volc_sk" placeholder="留空不改"><div class="status">火山引擎机器翻译，每月前 200 万字免费，超额后付费；适合外语。</div><div class="kbtns"><button class="bcancel" onclick="closeKey(this.closest('.kmodal'))">取消</button><button class="bsave" onclick="saveKey(this)">保存</button></div></div></div>
+<div class="kmodal" id="k-niu" style="--kc:#2f9e44" data-api="/api/style" onclick="if(event.target===this)closeKey(this)"><div class="ksheet"><div class="khead"><span>小牛翻译</span><button class="kx" onclick="closeKey(this.closest('.kmodal'))">×</button></div><label>APIKEY <b>{nust}</b></label><input type="password" data-k="niu_key" placeholder="留空不改"><div class="status">小牛翻译每天 20 万字免费；适合外语。</div><div class="kbtns"><button class="bcancel" onclick="closeKey(this.closest('.kmodal'))">取消</button><button class="bsave" onclick="saveKey(this)">保存</button></div></div></div>
+<div class="kmodal" id="k-aliyun" style="--kc:#e8590c" data-api="/api/style" onclick="if(event.target===this)closeKey(this)"><div class="ksheet"><div class="khead"><span>阿里云</span><button class="kx" onclick="closeKey(this.closest('.kmodal'))">×</button></div><label>AccessKeyId <b>{alst}</b></label><input type="password" data-k="aliyun_id" placeholder="留空不改"><label>AccessKeySecret</label><input type="password" data-k="aliyun_secret" placeholder="留空不改"><div class="status">阿里云机器翻译通用版，每月 100 万字免费，超额计费；支持粤语→普通话。</div><div class="kbtns"><button class="bcancel" onclick="closeKey(this.closest('.kmodal'))">取消</button><button class="bsave" onclick="saveKey(this)">保存</button></div></div></div>
+<div class="kmodal" id="k-huawei" style="--kc:#d90429" data-api="/api/style" onclick="if(event.target===this)closeKey(this)"><div class="ksheet"><div class="khead"><span>华为云</span><button class="kx" onclick="closeKey(this.closest('.kmodal'))">×</button></div><label>AK <b>{hwst}</b></label><input type="password" data-k="huawei_ak" placeholder="留空不改"><label>SK</label><input type="password" data-k="huawei_sk" placeholder="留空不改"><label>项目ID</label><input type="text" data-k="huawei_project" value="{hwpj}"><label>区域</label><input type="text" data-k="huawei_region" value="{hwrg}"><div class="status">华为云机器翻译，每月 100 万字免费；只支持英译中。注意：华为云 NLP 服务已公告下线，可能无法开通。</div><div class="kbtns"><button class="bcancel" onclick="closeKey(this.closest('.kmodal'))">取消</button><button class="bsave" onclick="saveKey(this)">保存</button></div></div></div>
+<div class="kmodal" id="k-caiyun" style="--kc:#9333ea" data-api="/api/style" onclick="if(event.target===this)closeKey(this)"><div class="ksheet"><div class="khead"><span>彩云小译</span><button class="kx" onclick="closeKey(this.closest('.kmodal'))">×</button></div><label>Token <b>{cyst}</b></label><input type="password" data-k="caiyun_token" placeholder="留空不改"><div class="status">彩云小译英/日译中，不支持粤语；新用户赠送 100 万字（有效期 1 个月），以官网为准。</div><div class="kbtns"><button class="bcancel" onclick="closeKey(this.closest('.kmodal'))">取消</button><button class="bsave" onclick="saveKey(this)">保存</button></div></div></div>
+<div class="kmodal" id="k-deepl" style="--kc:#4c5fd5" data-api="/api/style" onclick="if(event.target===this)closeKey(this)"><div class="ksheet"><div class="khead"><span>DeepL</span><button class="kx" onclick="closeKey(this.closest('.kmodal'))">×</button></div><label>Auth Key <b>{dlst}</b></label><input type="password" data-k="deepl_key" placeholder="留空不改"><div class="status">DeepL 支持粤语和外语，上下文不计费；新注册总量 100 万字不重置，key 以 :fx 结尾自动走免费版接口。</div><div class="kbtns"><button class="bcancel" onclick="closeKey(this.closest('.kmodal'))">取消</button><button class="bsave" onclick="saveKey(this)">保存</button></div></div></div>
+<div class="kmodal" id="k-mymemory" style="--kc:#0891b2" data-api="/api/style" onclick="if(event.target===this)closeKey(this)"><div class="ksheet"><div class="khead"><span>MyMemory</span><button class="kx" onclick="closeKey(this.closest('.kmodal'))">×</button></div><label>邮箱（可选） <b>{mmst}</b></label><input type="text" data-k="mymemory_email" placeholder="留空不改；填邮箱每天 5 万字，不填 5 千字"><div class="status">MyMemory 免密钥，不支持粤语；填邮箱每天 5 万字免费，不填 5 千字。</div><div class="kbtns"><button class="bcancel" onclick="closeKey(this.closest('.kmodal'))">取消</button><button class="bsave" onclick="saveKey(this)">保存</button></div></div></div>
+<div class="kmodal" id="k-admin" style="--kc:#6b7686" data-api="/api/setpass" onclick="if(event.target===this)closeKey(this)"><div class="ksheet"><div class="khead"><span>管理员密码</span><button class="kx" onclick="closeKey(this.closest('.kmodal'))">×</button></div><label>设置 / 修改密码（至少4位） <b>{adst}</b></label><input type="password" data-k="pw" placeholder="新密码"><div class="status">设置后打开管理页需输密码（浏览器可记住）；订阅和播放不受影响。</div><div class="kbtns"><button class="bcancel" onclick="closeKey(this.closest('.kmodal'))">取消</button><button class="bsave" onclick="saveKey(this)">保存</button></div></div></div>
 </div><div class="page" id="pg-log"><div class="sec">日志</div><pre>{}</pre>
 <script>
 function $(i){{return document.getElementById(i)}}
 function edit(id){{fetch('/api/get?id='+id).then(r=>r.json()).then(c=>{{$('cid').value=c.id;$('name').value=c.name;$('logo').value=c.logo;$('src').value=c.src;$('engine').value=c.engine;$('lang').value=c.lang||'auto';$('tmode').value=c.tmode||'online';$('group').value=c.group||'';tab('pg-ch',document.querySelector('.tab'));document.getElementById('name').scrollIntoView()}})}}
 function add(){{let api=$('cid').value?'/api/edit?id='+$('cid').value+'&':'/api/add?';fetch(api+'name='+encodeURIComponent($('name').value)+'&logo='+encodeURIComponent($('logo').value)+'&src='+encodeURIComponent($('src').value)+'&engine='+$('engine').value+'&lang='+$('lang').value+'&tmode='+$('tmode').value+'&group='+encodeURIComponent($('group').value)).then(()=>location.reload())}}
 function del(id){{if(confirm('删除这个频道？'))fetch('/api/del?id='+id).then(()=>location.reload())}}
-function setKeys(){{fetch('/api/style',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'azure_key='+encodeURIComponent(azk.value)+'&azure_region='+encodeURIComponent(azr.value)+'&tencent_id='+encodeURIComponent(tci.value)+'&tencent_key='+encodeURIComponent(tck.value)+'&volc_ak='+encodeURIComponent(vak.value)+'&volc_sk='+encodeURIComponent(vsk.value)+'&niu_key='+encodeURIComponent(nuk.value)}}).then(()=>location.reload())}}
-function setPass(){{fetch('/api/setpass',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'pw='+encodeURIComponent(adpw.value)}}).then(()=>{{alert('密码已保存，刷新后需登录');location.reload()}})}}
+function openKey(id){{document.getElementById(id).classList.add('on')}}
+function closeKey(m){{m.classList.remove('on')}}
+function saveKey(btn){{let m=btn.closest('.kmodal');let parts=[];m.querySelectorAll('input[data-k]').forEach(i=>parts.push(i.dataset.k+'='+encodeURIComponent(i.value)));fetch(m.dataset.api,{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:parts.join('&')}}).then(()=>{{closeKey(m);sessionStorage.setItem('tab','pg-key');location.reload()}})}}
 function setStyle(){{fetch('/api/style?fontsize='+fs.value+'&bottom='+bt.value+'&maxchars='+mc.value+'&res='+res.value+'&idle='+idle.value+'&maxch='+maxch.value+'&asrmax='+asrmax.value).then(()=>location.reload())}}
 fs.oninput=e=>fsv.textContent=e.target.value;bt.oninput=e=>btv.textContent=e.target.value;mc.oninput=e=>mcv.textContent=e.target.value;idle.oninput=e=>idv.textContent=e.target.value;maxch.oninput=e=>mxv.textContent=e.target.value;asrmax.oninput=e=>asv.textContent=e.target.value;
 let lpTimer=null,lpX=0,lpY=0,lpFiredAt=0,renameAt=0;
@@ -1019,19 +1625,20 @@ function openGroup(i){{if(Date.now()-lpFiredAt<800)return;document.getElementByI
 function closeGroup(){{document.querySelectorAll('.gpage').forEach(e=>e.style.display='none');document.getElementById('grow').style.display='flex'}}
 function setRes(v){{document.getElementById('res').value=v;fetch('/api/style?fontsize='+fs.value+'&bottom='+bt.value+'&maxchars='+mc.value+'&res='+v+'&idle='+idle.value+'&maxch='+maxch.value+'&asrmax='+asrmax.value).then(()=>location.reload())}}
 function tab(id,el){{document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));document.getElementById(id).classList.add('on');document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));el.classList.add('on');window.scrollTo(0,0)}}
+if(sessionStorage.getItem('tab')==='pg-key'){{sessionStorage.removeItem('tab');tab('pg-key',document.querySelectorAll('.tab')[2])}}
 </script></div>
 <div class="tabbar">
 <div class="tab on" onclick="tab('pg-ch',this)"><span class="ic">▦</span>频道</div>
 <div class="tab" onclick="tab('pg-sub',this)"><span class="ic">Aa</span>字幕</div>
 <div class="tab" onclick="tab('pg-key',this)"><span class="ic">⚿</span>密钥</div>
 <div class="tab" onclick="tab('pg-log',this)"><span class="ic">☰</span>日志</div>
-</div></body></html>"#,host,chs.len(),running_n,sel_res(360),sel_res(540),sel_res(720),sel_res(1080),quota_html,rows,gpages,group_opts,sel_res(360),sel_res(540),sel_res(720),sel_res(1080),fontsize,fontsize,bottom,bottom,maxchars,maxchars,idle,idle,maxch,maxch,asrmax,asrmax,if keys.0{"已设置"}else{"未设置"},keys.1,if keys.2{"已设置"}else{"未设置"},if keys.3{"已设置"}else{"未设置"},if keys.4{"已设置"}else{"未设置"},logs);
+</div></body></html>"#,host,chs.len(),running_n,sel_res(360),sel_res(540),sel_res(720),sel_res(1080),quota_html,rows,gpages,group_opts,sel_res(360),sel_res(540),sel_res(720),sel_res(1080),fontsize,fontsize,bottom,bottom,maxchars,maxchars,idle,idle,maxch,maxch,asrmax,asrmax,logs,azst=azst,tcst=tcst,vcst=vcst,nust=nust,alst=alst,hwst=hwst,cyst=cyst,dlst=dlst,mmst=mmst,adst=adst,azcls=azcls,tccls=tccls,vccls=vccls,nucls=nucls,alcls=alcls,hwcls=hwcls,cycls=cycls,dlcls=dlcls,mmcls=mmcls,adcls=adcls,azrg=keys.1,hwpj=keys.7,hwrg=keys.8);
    let h=tiny_http::Header::from_bytes(&b"Content-Type"[..],&b"text/html; charset=utf-8"[..]).unwrap();
    req.respond(tiny_http::Response::from_string(html).with_header(h)).ok();
   } else if url=="/sub.m3u"{
    let chs={g.lock().unwrap().channels.clone()};
    let mut out="#EXTM3U\n".to_string();
-   for c in &chs{out.push_str(&format!("#EXTINF:-1 tvg-logo=\"{}\" group-title=\"{}\",{}\nhttp://{}/ch/{}/index.m3u8\n",c.logo,c.group,c.name,host,c.id));}
+   for c in &chs{out.push_str(&format!("#EXTINF:-1 tvg-logo=\"{}\" group-title=\"{}\",{}\n{}/ch/{}/index.m3u8\n",c.logo,c.group,c.name,host,c.id));}
    let h=tiny_http::Header::from_bytes(&b"Content-Type"[..],&b"audio/x-mpegurl"[..]).unwrap();
    req.respond(tiny_http::Response::from_string(out).with_header(h)).ok();
   } else if url.starts_with("/api/"){
@@ -1073,8 +1680,8 @@ function tab(id,el){{document.querySelectorAll('.page').forEach(p=>p.classList.r
    } else if url.starts_with("/api/style"){
      let mut new_asrmax:Option<usize>=None;
      {let mut s=g.lock().unwrap();
-      for (k,f) in [("azure_key",0),("azure_region",1),("tencent_id",2),("tencent_key",3),("volc_ak",4),("volc_sk",5),("niu_key",6)]{
-       if let Some(v)=m.get(k){if !v.is_empty(){match f{0=>s.azure_key=v.clone(),1=>s.azure_region=v.clone(),2=>s.tencent_id=v.clone(),3=>s.tencent_key=v.clone(),4=>s.volc_ak=v.clone(),5=>s.volc_sk=v.clone(),_=>s.niu_key=v.clone()}}}}
+      for (k,f) in [("azure_key",0),("azure_region",1),("tencent_id",2),("tencent_key",3),("volc_ak",4),("volc_sk",5),("niu_key",6),("aliyun_id",7),("aliyun_secret",8),("huawei_ak",9),("huawei_sk",10),("huawei_project",11),("huawei_region",12),("caiyun_token",13),("deepl_key",14),("mymemory_email",15)]{
+       if let Some(v)=m.get(k){if !v.is_empty(){match f{0=>s.azure_key=v.clone(),1=>s.azure_region=v.clone(),2=>s.tencent_id=v.clone(),3=>s.tencent_key=v.clone(),4=>s.volc_ak=v.clone(),5=>s.volc_sk=v.clone(),6=>s.niu_key=v.clone(),7=>s.aliyun_id=v.clone(),8=>s.aliyun_secret=v.clone(),9=>s.huawei_ak=v.clone(),10=>s.huawei_sk=v.clone(),11=>s.huawei_project=v.clone(),12=>s.huawei_region=v.clone(),13=>s.caiyun_token=v.clone(),14=>s.deepl_key=v.clone(),_=>s.mymemory_email=v.clone()}}}}
       if let Some(v)=m.get("res").and_then(|x|x.parse::<u32>().ok()){if[360,540,720,1080].contains(&v){s.res=v;}}
       if let Some(v)=m.get("idle").and_then(|x|x.parse::<u64>().ok()){if(5..=600).contains(&v){s.idle=v;}}
       if let Some(v)=m.get("maxch").and_then(|x|x.parse::<usize>().ok()){if(1..=4).contains(&v){s.maxch=v;}}
@@ -1124,7 +1731,7 @@ function tab(id,el){{document.querySelectorAll('.page').forEach(p=>p.classList.r
 
 #[cfg(test)]
 mod tests{
- use super::{build_encode_cmds,ensure_decision,parse_variants,pick_variant,AsrAcquire,AsrSemaphore,Ensure,UsageMap,usage_add_to,usage_load_from,usage_save_to,quota_card,tencent_card,fmt_num,QUOTA_LIMIT,NIU_DAY_LIMIT};
+ use super::{base_url,build_encode_cmds,ensure_decision,parse_variants,pick_variant,parse_range_total,range_parts,assemble_parts,download_segment,download_single,AsrAcquire,AsrSemaphore,Ensure,UsageMap,usage_add_to,usage_load_from,usage_save_to,quota_card,tencent_card,fmt_num,QUOTA_LIMIT,NIU_DAY_LIMIT};
  fn joined(hw:&str)->Vec<String>{
   build_encode_cmds("/tmp/raw.ts","/tmp/out.ts","/tmp/sub.txt",36,80,540,24.028,hw)
    .into_iter().map(|(l,c)|format!("{} :: ffmpeg {}",l,c.join(" "))).collect()
@@ -1155,7 +1762,7 @@ mod tests{
   // Jade: 576/1080
   let jade=vars(&[(1024,576,1_756_000),(1920,1080,5_256_000)]);
   assert_eq!(pick_variant(&jade,540).unwrap().h,576);
-  assert_eq!(pick_variant(&jade,720).unwrap().h,1080);
+  assert_eq!(pick_variant(&jade,720).unwrap().h,576); // closest: |576-720|=144 < |1080-720|=360
   assert_eq!(pick_variant(&jade,360).unwrap().h,576);
   assert_eq!(pick_variant(&jade,1080).unwrap().h,1080);
   // exact 720 available
@@ -1185,6 +1792,29 @@ mod tests{
   assert_eq!(pick_variant(&bw_only,720).unwrap().bw,3_200_000);
   assert_eq!(pick_variant(&bw_only,1080).unwrap().bw,6_000_000);
   assert!(pick_variant(&[],540).is_none());
+  // equidistant bandwidths around 720 target (3,110,400): higher wins
+  let bw_tie=vars(&[(0,0,2_110_400),(0,0,4_110_400)]);
+  assert_eq!(pick_variant(&bw_tie,720).unwrap().bw,4_110_400);
+ }
+ #[test]
+ fn variant_pick_equidistant_height_prefers_higher(){
+  // 576 and 864 are both 144 away from 720: higher rendition wins
+  let eq=vars(&[(1024,576,1_756_000),(1536,864,3_400_000)]);
+  assert_eq!(pick_variant(&eq,720).unwrap().h,864);
+ }
+ #[test]
+ fn range_helpers(){
+  assert_eq!(parse_range_total("bytes 0-0/2340000"),Some(2340000));
+  assert_eq!(parse_range_total("bytes 0-0/*"),None);
+  assert_eq!(parse_range_total("garbage"),None);
+  let parts=range_parts(2340000,4);
+  assert_eq!(parts.len(),4);
+  assert_eq!(parts[0].0,0);assert_eq!(parts[3].1,2339999);
+  for w in parts.windows(2){assert_eq!(w[1].0,w[0].1+1);} // contiguous
+  assert_eq!(range_parts(10,4),vec![(0,2),(3,5),(6,8),(9,9)]);
+  assert!(range_parts(0,4).is_empty());
+  assert_eq!(assemble_parts(vec![vec![1,2],vec![3]],3),Some(vec![1,2,3]));
+  assert_eq!(assemble_parts(vec![vec![1,2]],3),None);
  }
  #[test]
  fn parse_master_playlist(){
@@ -1310,11 +1940,21 @@ mod tests{
   usage_add_to(&mut map,"2026-12","tencent",40);
   usage_add_to(&mut map,"2026-12","niu",50);
   usage_add_to(&mut map,"2026-12-17","niu",20);
-  assert_eq!(map["2026-12"],(150,30,40,50));
-  assert_eq!(map["2026-12-17"],(0,0,0,20));
+  assert_eq!(map["2026-12"]["azure"],150);
+  assert_eq!(map["2026-12"]["volc"],30);
+  assert_eq!(map["2026-12"]["tencent"],40);
+  assert_eq!(map["2026-12"]["niu"],50);
+  assert_eq!(map["2026-12-17"]["niu"],20);
+  // new services bucket the same way; deepl total never pruned
+  usage_add_to(&mut map,"2026-12","aliyun",70);
+  usage_add_to(&mut map,"2026-12-17","mymemory",33);
+  usage_add_to(&mut map,"total","deepl",999);
+  assert_eq!(map["2026-12"]["aliyun"],70);
+  assert_eq!(map["2026-12-17"]["mymemory"],33);
   for m in ["2027-02","2027-03","2027-04","2027-05","2027-06"]{usage_add_to(&mut map,m,"volc",1);}
   assert_eq!(map.keys().filter(|k|k.len()==7).count(),6);
   assert!(!map.contains_key("2026-12"));
+  assert_eq!(map["total"]["deepl"],999);
  }
  #[test]
  fn usage_persistence_roundtrip(){
@@ -1325,9 +1965,19 @@ mod tests{
   usage_add_to(&mut map,"2026-12","volc",678);
   usage_add_to(&mut map,"2026-12","tencent",90);
   usage_add_to(&mut map,"2026-12-17","niu",11);
+  usage_add_to(&mut map,"total","deepl",4242);
   usage_save_to(path,&map);
-  assert_eq!(usage_load_from(path)["2026-12"],(12345,678,90,0));
-  assert_eq!(usage_load_from(path)["2026-12-17"],(0,0,0,11));
+  let loaded=usage_load_from(path);
+  assert_eq!(loaded["2026-12"]["azure"],12345);
+  assert_eq!(loaded["2026-12"]["volc"],678);
+  assert_eq!(loaded["2026-12"]["tencent"],90);
+  assert_eq!(loaded["2026-12-17"]["niu"],11);
+  assert_eq!(loaded["total"]["deepl"],4242);
+  // legacy usage.json (azure/volc only) still loads, counts preserved
+  std::fs::write(path,r#"{"2026-12":{"azure":50992,"volc":78,"tencent":0,"niu":0}}"#).unwrap();
+  let legacy=usage_load_from(path);
+  assert_eq!(legacy["2026-12"]["azure"],50992);
+  assert_eq!(legacy["2026-12"]["volc"],78);
   std::fs::remove_file(path).ok();
   assert!(usage_load_from(path).is_empty());
  }
@@ -1342,5 +1992,496 @@ mod tests{
   let t=tencent_card(500_000);
   assert!(t.contains("本月已用 500,000 字符")&&t.contains("¥29.00"));
   assert_eq!(fmt_num(2_000_000),"2,000,000");
+ }
+
+ // ---- context / merge / tail-display (2026-12-17) ----
+ #[test]
+ fn context_last_sentence_capped(){
+  assert_eq!(super::context_of("First sentence here. Second one follows."),"Second one follows.");
+  assert_eq!(super::context_of(""),"");
+  assert_eq!(super::context_of("no punctuation at all"),"no punctuation at all");
+  let long=format!("{} tail end.", "word ".repeat(30));
+  let ctx=super::context_of(&long);
+  assert!(ctx.chars().count()<=80,"ctx {} chars",ctx.chars().count());
+  assert!(ctx.ends_with("tail end."));
+  assert!(!ctx.starts_with("ord")); // partial first word dropped
+ }
+ #[test]
+ fn continuation_detection(){
+  // prev not sentence-terminated -> cut sentence
+  assert!(super::is_continuation("The mayor said the new bridge will","open next spring."));
+  assert!(super::is_continuation("佢話聽日會","去街市買餸。"));
+  // current starts lowercase / continuation word
+  assert!(super::is_continuation("It was raining.","and the match was cancelled."));
+  assert!(super::is_continuation("落雨喇。","所以場波取消咗。"));
+  // complete prev + fresh current -> not continuation
+  assert!(!super::is_continuation("The mayor spoke today.","Markets rose in early trade."));
+  assert!(!super::is_continuation("","Hello there."));
+  assert!(!super::is_continuation("Hello there.",""));
+ }
+ #[test]
+ fn merge_cut_sentence(){
+  assert_eq!(super::merge_cut("The mayor said the new bridge will","open next spring."),
+             "The mayor said the new bridge will open next spring.");
+  assert_eq!(super::merge_cut("佢話聽日會","去街市買餸。"),"佢話聽日會去街市買餸。");
+  // only the last (cut) sentence of prev is merged, earlier ones dropped
+  assert_eq!(super::merge_cut("Earlier news. The bridge will","open soon."),
+             "The bridge will open soon.");
+ }
+ #[test]
+ fn build_and_extract_context(){
+  assert_eq!(super::build_send_text("","Hello."),"Hello.");
+  assert_eq!(super::build_send_text("Prev sentence.","Current one."),"Prev sentence.\nCurrent one.");
+  // normal two-line reply: take last line
+  assert_eq!(super::extract_current("上一句译文。\n当前句译文。","Prev.").unwrap(),"当前句译文。");
+  // extra blank lines tolerated
+  assert_eq!(super::extract_current("上一句。\n\n当前句。\n","Prev.").unwrap(),"当前句。");
+  // merged into one line -> None (caller retranslates current alone)
+  assert!(super::extract_current("上一句和当前句合成一句。","Prev.").is_none());
+  // empty reply -> None, never blank subtitle from extraction
+  assert!(super::extract_current("","Prev.").is_none());
+  assert!(super::extract_current("  \n ","Prev.").is_none());
+  // no context: whole reply, newlines flattened
+  assert_eq!(super::extract_current("第一行\n第二行","").unwrap(),"第一行 第二行");
+ }
+ #[test]
+ fn tail_display_keeps_last_sentence(){
+  // fits: unchanged
+  assert_eq!(super::tail_display("短句。",30),"短句。");
+  // over-long: last complete sentence wins over head truncation
+  let s="这是第一句比较长的内容用来占满字数限制。这是第二句。";
+  assert_eq!(super::tail_display(s,10),"这是第二句。");
+  // short tail + previous fits -> both shown
+  assert_eq!(super::tail_display("前面一句。好。",10),"前面一句。好。");
+  // single over-long sentence: cut from tail at clause boundary
+  let long="市长表示，新大桥将于明年春季正式通车，届时两岸通勤时间将大幅缩短";
+  let out=super::tail_display(long,20);
+  assert!(out.chars().count()<=20,"{} chars: {}",out.chars().count(),out);
+  assert!(out.ends_with("大幅缩短"),"tail kept: {}",out);
+  assert!(!out.starts_with("市长表示"),"head dropped: {}",out);
+  // English original fallback: tail, no partial first word when avoidable
+  let en="the committee announced on Tuesday that the budget has been approved";
+  let out=super::tail_display(en,30);
+  assert!(out.ends_with("approved"));
+  assert!(out.chars().count()<=30);
+ }
+ #[test]
+ fn clean_tail_strips_ascii_and_keeps_tail(){
+  let s="Trump表示关税政策将继续推进，市場反應平靜，投資者保持觀望態度。";
+  let out=super::clean_tail(s,15);
+  assert!(!out.chars().any(|c|c.is_ascii_alphabetic()));
+  assert!(out.chars().count()<=15);
+  assert!(out.ends_with("。"));
+ }
+ // ---- new providers (2026-12-17): aliyun/huawei/caiyun/mymemory/deepl ----
+ #[test]
+ fn sha1_and_base64_vectors(){
+  // RFC 3174 test vectors
+  let hex=|b:&[u8]|b.iter().map(|x|format!("{:02x}",x)).collect::<String>();
+  assert_eq!(hex(&super::sha1(b"abc")),"a9993e364706816aba3e25717850c26c9cd0d89d");
+  assert_eq!(hex(&super::sha1(b"")),"da39a3ee5e6b4b0d3255bfef95601890afd80709");
+  assert_eq!(hex(&super::sha1(&vec![b'a';1_000_000])),"34aa973cd4c4daa4f61eeb2bdbad27316534016f");
+  // RFC 2202 HMAC-SHA1 case 1
+  assert_eq!(hex(&super::hmac_sha1(&[0x0b;20],b"Hi There")),"b617318655057264e28bc0b6fb378c8ef146be00");
+  assert_eq!(super::base64_encode(b"hello world"),"aGVsbG8gd29ybGQ=");
+  assert_eq!(super::base64_encode(b"f"),"Zg==");
+  assert_eq!(super::base64_encode(b"fo"),"Zm8=");
+ }
+ #[test]
+ fn aliyun_official_signature_example(){
+  // Official Aliyun RPC signing example (DescribeRegions, testid/
+  // testsecret): expected Signature OLeaidS1JvxuMvnyHOwuJ+uX5qY=
+  let params:Vec<(String,String)>=[
+   ("AccessKeyId","testid"),("Action","DescribeRegions"),("Format","XML"),
+   ("SignatureMethod","HMAC-SHA1"),("SignatureNonce","3ee8c1b8-83d3-44af-a94f-4e0ad82fd6cf"),
+   ("SignatureVersion","1.0"),("Timestamp","2016-02-23T12:46:24Z"),("Version","2014-05-26"),
+  ].iter().map(|(k,v)|(k.to_string(),v.to_string())).collect();
+  assert_eq!(super::aliyun_signature("GET",&params,"testsecret"),"OLeaidS1JvxuMvnyHOwuJ+uX5qY=");
+  assert_eq!(super::aliyun_percent_encode("a b*c~d/e"),"a%20b%2Ac~d%2Fe");
+ }
+ #[test]
+ fn huawei_signature_structure(){
+  let auth=super::huawei_authorization("AKID","secret","POST",
+   "/v1/proj123/machine-translation/text-translation",
+   "nlp-ext.cn-north-4.myhuaweicloud.com",
+   r#"{"text":"hello","from":"en","to":"zh","scene":"common"}"#,"20261217T123456Z");
+  assert!(auth.starts_with("SDK-HMAC-SHA256 Access=AKID, SignedHeaders=content-type;host;x-sdk-date, Signature="));
+  let sig=auth.rsplit("Signature=").next().unwrap();
+  assert_eq!(sig.len(),64);
+  assert!(sig.chars().all(|c|c.is_ascii_hexdigit()&&!c.is_ascii_uppercase()));
+  // deterministic + sensitive to body/secret
+  let again=super::huawei_authorization("AKID","secret","POST",
+   "/v1/proj123/machine-translation/text-translation",
+   "nlp-ext.cn-north-4.myhuaweicloud.com",
+   r#"{"text":"hello","from":"en","to":"zh","scene":"common"}"#,"20261217T123456Z");
+  assert_eq!(auth,again);
+  let other=super::huawei_authorization("AKID","secret2","POST",
+   "/v1/proj123/machine-translation/text-translation",
+   "nlp-ext.cn-north-4.myhuaweicloud.com",
+   r#"{"text":"hello","from":"en","to":"zh","scene":"common"}"#,"20261217T123456Z");
+  assert_ne!(auth,other);
+ }
+ #[test]
+ fn chain_order_and_yue_skip(){
+  // auto english: google primary (existing behaviour), then full chain
+  assert_eq!(super::chain_order("online",false),
+   vec!["google","azure","volc","aliyun","huawei","caiyun","deepl","mymemory","tencent","niu"]);
+  // explicit primary moves to front, rest keep Miller's order
+  assert_eq!(super::chain_order("aliyun",false),
+   vec!["aliyun","azure","volc","huawei","caiyun","deepl","mymemory","google","tencent","niu"]);
+  assert_eq!(super::chain_order("deepl",false)[0],"deepl");
+  // cantonese: only azure/aliyun/deepl/tencent survive
+  assert_eq!(super::chain_order("online",true),vec!["azure","aliyun","deepl","tencent"]);
+  assert_eq!(super::chain_order("deepl",true),vec!["deepl","azure","aliyun","tencent"]);
+  // unsupported primary for cantonese is skipped, not stuck
+  assert_eq!(super::chain_order("caiyun",true),vec!["azure","aliyun","deepl","tencent"]);
+  assert_eq!(super::chain_order("mymemory",true),vec!["azure","aliyun","deepl","tencent"]);
+  assert!(super::svc_supports_yue("aliyun")&&super::svc_supports_yue("deepl"));
+  assert!(!super::svc_supports_yue("huawei")&&!super::svc_supports_yue("caiyun")&&!super::svc_supports_yue("mymemory"));
+ }
+ #[test]
+ fn deepl_endpoint_and_languages(){
+  assert_eq!(super::deepl_endpoint("abc:fx"),"https://api-free.deepl.com/v2/translate");
+  assert_eq!(super::deepl_endpoint("abc"),"https://api.deepl.com/v2/translate");
+  assert_eq!(super::deepl_source_lang("yue"),Some("YUE"));
+  assert_eq!(super::deepl_source_lang("en"),Some("EN"));
+  assert_eq!(super::deepl_source_lang("auto"),None);
+ }
+ #[test]
+ fn mymemory_500_byte_fit(){
+  // short: context kept
+  let (send,ctx)=super::mymemory_fit("Prev sentence.","Current one.");
+  assert_eq!(send,"Prev sentence.\nCurrent one.");assert_eq!(ctx,"Prev sentence.");
+  // context+current over 500 bytes: drop context, send current only
+  let long_ctx="word ".repeat(120);
+  let (send,ctx)=super::mymemory_fit(&long_ctx,"Current one.");
+  assert_eq!(send,"Current one.");assert_eq!(ctx,"");
+  // current alone over 500 bytes (CJK 3 bytes/char): truncate safely
+  let long_cur="字".repeat(300);
+  let (send,ctx)=super::mymemory_fit("",&long_cur);
+  assert!(send.len()<=500);assert_eq!(ctx,"");
+  assert!(send.chars().all(|c|c=='字'));
+ }
+ #[test]
+ fn caiyun_directions(){
+  assert_eq!(super::caiyun_trans_type("en"),Some("en2zh"));
+  assert_eq!(super::caiyun_trans_type("ja"),Some("ja2zh"));
+  assert_eq!(super::caiyun_trans_type("yue"),None);
+  assert_eq!(super::caiyun_trans_type("auto"),None);
+ }
+ #[test]
+ fn new_quota_cards(){
+  let c=quota_card("阿里云翻译",500_000,super::MILLION_LIMIT,"本月","");
+  assert!(c.contains("阿里云翻译")&&c.contains("本月500,000 / 1,000,000"));
+  let d=quota_card("DeepL 翻译",123_456,super::MILLION_LIMIT,"累计","；新注册总量 100 万字不重置，上下文不计费");
+  assert!(d.contains("累计123,456 / 1,000,000")&&d.contains("不重置"));
+  let m=quota_card("MyMemory",40_000,super::MYMEMORY_DAY_LIMIT,"今日","");
+  assert!(m.contains("今日40,000 / 50,000"));
+ }
+ // Mock-server integration: request formats for the 5 new providers,
+ // cantonese skip, fallback order, and usage counting (incl. DeepL
+ // context not billed, MyMemory daily bucket).
+ #[test]
+ fn mock_new_providers_and_fallback(){
+  use std::sync::{Arc,Mutex};
+  type Rec=Arc<Mutex<Vec<(String,String,String)>>>;
+  let rec:Rec=Arc::new(Mutex::new(vec![]));
+  let fail:Arc<Mutex<Vec<String>>>=Arc::new(Mutex::new(vec![]));
+  let server=tiny_http::Server::http("127.0.0.1:0").unwrap();
+  let port=server.server_addr().to_ip().unwrap().port();
+  let (rec2,fail2)=(rec.clone(),fail.clone());
+  std::thread::spawn(move||{
+   for mut req in server.incoming_requests(){
+    let url=req.url().to_string();
+    let mut body=String::new();req.as_reader().read_to_string(&mut body).ok();
+    let headers=req.headers().iter().map(|h|format!("{}:{}",h.field.as_str().to_ascii_lowercase(),h.value.as_str())).collect::<Vec<_>>().join("\n");
+    rec2.lock().unwrap().push((url.clone(),headers,body));
+    let failing=fail2.lock().unwrap().iter().any(|f|url.starts_with(f.as_str()));
+    let resp=if failing{"{}".to_string()}
+     else if url.starts_with("/aliyun"){r#"{"Code":"200","Data":{"Translated":"上文译文。\n阿里当前译文。"}}"#.into()}
+     else if url.contains("machine-translation"){r#"{"translated_text":"上文译文。\n华为当前译文。","from":"en","to":"zh"}"#.into()}
+     else if url.starts_with("/caiyun"){r#"{"target":"上文译文。\n彩云当前译文。","rc":0}"#.into()}
+     else if url.starts_with("/deepl"){r#"{"translations":[{"detected_source_language":"EN","text":"DeepL当前译文。"}]}"#.into()}
+     else if url.starts_with("/mymemory"){r#"{"responseData":{"translatedText":"上文译文。\n记忆当前译文。"},"responseStatus":200}"#.into()}
+     else if url.starts_with("/azure"){r#"[{"translations":[{"text":"上文译文。\n微软当前译文。"}]}]"#.into()}
+     else{"{}".into()};
+    let h=tiny_http::Header::from_bytes(&b"Content-Type"[..],&b"application/json"[..]).unwrap();
+    req.respond(tiny_http::Response::from_string(resp).with_header(h)).ok();
+   }});
+  let dir=std::env::temp_dir().join(format!("translate-keys-mock-{}",std::process::id()));
+  std::fs::create_dir_all(&dir).unwrap();
+  std::env::set_var("DATA_DIR",dir.to_str().unwrap());
+  std::env::set_var("ALIYUN_TRANSLATE_URL",format!("http://127.0.0.1:{}/aliyun",port));
+  std::env::set_var("HUAWEI_TRANSLATE_URL",format!("http://127.0.0.1:{}",port));
+  std::env::set_var("CAIYUN_TRANSLATE_URL",format!("http://127.0.0.1:{}/caiyun",port));
+  std::env::set_var("DEEPL_TRANSLATE_URL",format!("http://127.0.0.1:{}/deepl",port));
+  std::env::set_var("MYMEMORY_TRANSLATE_URL",format!("http://127.0.0.1:{}/mymemory",port));
+  std::env::set_var("AZURE_TRANSLATE_URL",format!("http://127.0.0.1:{}/azure",port));
+  std::env::set_var("GOOGLE_TRANSLATE_URL",format!("http://127.0.0.1:{}/google",port));
+  let mk_global=|f:&dyn Fn(&mut super::Global)|{
+   let mut g=super::Global{channels:vec![],states:std::collections::HashMap::new(),fontsize:36,bottom:70,maxchars:30,res:540,idle:90,maxch:2,asrmax:2,
+    azure_key:String::new(),azure_region:"westus2".into(),tencent_id:String::new(),tencent_key:String::new(),admin_hash:String::new(),
+    volc_ak:String::new(),volc_sk:String::new(),niu_key:String::new(),aliyun_id:String::new(),aliyun_secret:String::new(),
+    huawei_ak:String::new(),huawei_sk:String::new(),huawei_project:String::new(),huawei_region:"cn-north-4".into(),
+    caiyun_token:String::new(),mymemory_email:String::new(),deepl_key:String::new(),log:vec![]};
+   f(&mut g);Arc::new(Mutex::new(g))};
+  let chan=|tmode:&str,lang:&str|super::Channel{id:"t".into(),name:"测试台".into(),logo:String::new(),src:String::new(),
+   engine:"auto".into(),lang:lang.into(),tmode:tmode.into(),group:"g".into()};
+  let ctx="The mayor spoke today.";
+  // 1. aliyun: signed RPC form, context sent, last line shown
+  let g=mk_global(&|g|{g.aliyun_id="testid".into();g.aliyun_secret="testsecret".into();});
+  let (out,orig)=super::translate_chain(&g,&chan("aliyun","en"),"Markets rose sharply.","en",ctx);
+  assert_eq!(out,"阿里当前译文。");assert!(!orig);
+  {let r=rec.lock().unwrap();let (url,_,body)=r.last().unwrap();
+   assert!(url.starts_with("/aliyun"));
+   assert!(body.contains("Action=TranslateGeneral")&&body.contains("Signature=")&&body.contains("SignatureMethod=HMAC-SHA1"));
+   assert!(body.contains("SourceLanguage=en")&&body.contains("TargetLanguage=zh"));
+   assert!(body.contains("%0A"),"context newline in SourceText: {}",body);}
+  // 2. huawei: SDK-HMAC-SHA256 auth + X-Sdk-Date, en->zh body
+  let g=mk_global(&|g|{g.huawei_ak="AK".into();g.huawei_sk="SK".into();g.huawei_project="proj1".into();});
+  let (out,_)=super::translate_chain(&g,&chan("huawei","en"),"Stocks fell today.","en",ctx);
+  assert_eq!(out,"华为当前译文。");
+  {let r=rec.lock().unwrap();let (url,headers,body)=r.last().unwrap();
+   assert!(url.contains("/v1/proj1/machine-translation/text-translation"));
+   assert!(headers.contains("authorization:SDK-HMAC-SHA256 Access=AK"));
+   assert!(headers.contains("x-sdk-date:"));
+   assert!(body.contains(r#""from":"en""#)&&body.contains(r#""to":"zh""#));}
+  // 3. caiyun: token header + en2zh
+  let g=mk_global(&|g|{g.caiyun_token="tok123".into();});
+  let (out,_)=super::translate_chain(&g,&chan("caiyun","en"),"Rain is expected.","en",ctx);
+  assert_eq!(out,"彩云当前译文。");
+  {let r=rec.lock().unwrap();let (_,headers,body)=r.last().unwrap();
+   assert!(headers.contains("x-authorization:token tok123"));
+   assert!(body.contains(r#""trans_type":"en2zh""#));}
+  // 4. deepl: native context param, text is current sentence only
+  let g=mk_global(&|g|{g.deepl_key="key123:fx".into();});
+  let (out,_)=super::translate_chain(&g,&chan("deepl","en"),"The bridge opens soon.","en",ctx);
+  assert_eq!(out,"DeepL当前译文。");
+  {let r=rec.lock().unwrap();let (_,headers,body)=r.last().unwrap();
+   assert!(headers.contains("authorization:DeepL-Auth-Key key123:fx"));
+   let v:serde_json::Value=serde_json::from_str(body).unwrap();
+   assert_eq!(v["text"][0],"The bridge opens soon.");
+   assert_eq!(v["context"],ctx);
+   assert_eq!(v["source_lang"],"EN");assert_eq!(v["target_lang"],"ZH-HANS");}
+  // 5. mymemory: langpair + de email in query
+  let g=mk_global(&|g|{g.mymemory_email="a@b.com".into();});
+  let (out,_)=super::translate_chain(&g,&chan("mymemory","en"),"Traffic is heavy.","en",ctx);
+  assert_eq!(out,"记忆当前译文。");
+  {let r=rec.lock().unwrap();let (url,_,_)=r.last().unwrap();
+   assert!(url.contains("langpair=en%7Czh-CN"),"{}",url);
+   assert!(url.contains("de=a%40b.com"),"{}",url);}
+  // 6. cantonese + caiyun primary: caiyun skipped, azure used
+  let before=rec.lock().unwrap().len();
+  let g=mk_global(&|g|{g.caiyun_token="tok123".into();g.azure_key="az".into();});
+  let (out,_)=super::translate_chain(&g,&chan("caiyun","yue"),"佢話聽日會落雨。","yue","");
+  assert_eq!(out,"上文译文。 微软当前译文。"); // no ctx: whole reply flattened
+  {let r=rec.lock().unwrap();
+   assert!(r[before..].iter().all(|(u,_,_)|!u.starts_with("/caiyun")),"caiyun must be skipped for yue");
+   assert!(r[before..].iter().any(|(u,_,_)|u.starts_with("/azure")));}
+  // 7. fallback: aliyun fails -> huawei succeeds (unconfigured skipped)
+  fail.lock().unwrap().push("/aliyun".into());
+  let before=rec.lock().unwrap().len();
+  let g=mk_global(&|g|{g.aliyun_id="i".into();g.aliyun_secret="s".into();
+   g.huawei_ak="AK".into();g.huawei_sk="SK".into();g.huawei_project="proj1".into();});
+  let (out,_)=super::translate_chain(&g,&chan("aliyun","en"),"A new record was set.","en",ctx);
+  assert_eq!(out,"华为当前译文。");
+  {let r=rec.lock().unwrap();let urls:Vec<&str>=r[before..].iter().map(|(u,_,_)|u.as_str()).collect();
+   assert!(urls[0].starts_with("/aliyun")&&urls[1].contains("machine-translation"),"{:?}",urls);}
+  // usage counting: aliyun month = ctx+current chars of case 1 only
+  // (failed call in case 7 not counted); deepl total = current only
+  // (context not billed); mymemory in day bucket.
+  let usage=super::usage_load_from(&format!("{}/usage.json",dir.to_str().unwrap()));
+  let month=&usage[&super::bj_month()];
+  assert_eq!(month["aliyun"],(ctx.chars().count()+1+"Markets rose sharply.".chars().count()) as u64);
+  assert_eq!(month["huawei"],2*(ctx.chars().count()+1) as u64+"Stocks fell today.".chars().count() as u64+"A new record was set.".chars().count() as u64);
+  assert_eq!(usage["total"]["deepl"],"The bridge opens soon.".chars().count() as u64);
+  let today=&usage[&super::bj_time()[..10]];
+  assert_eq!(today["mymemory"],(ctx.chars().count()+1+"Traffic is heavy.".chars().count()) as u64);
+ }
+
+ // Mock HLS segment server: per-connection rate limit simulates the
+ // NAS->VPS single-connection throttle (~120KB/s = 0.95Mbps).
+ struct Throttled{data:std::io::Cursor<Vec<u8>>,rate:f64,start:std::time::Instant,sent:usize}
+ impl std::io::Read for Throttled{
+  fn read(&mut self,buf:&mut [u8])->std::io::Result<usize>{
+   let cap=buf.len().min(8192);
+   let n=std::io::Read::read(&mut self.data,&mut buf[..cap])?;
+   self.sent+=n;
+   let want=std::time::Duration::from_secs_f64(self.sent as f64/self.rate);
+   let elapsed=self.start.elapsed();
+   if want>elapsed{std::thread::sleep(want-elapsed);}
+   Ok(n)
+  }
+ }
+ fn mock_segment_server(data:Vec<u8>,rate:f64,support_range:bool)->String{
+  let server=std::sync::Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
+  let addr=server.server_addr().to_ip().unwrap();
+  let srv=server.clone();
+  std::thread::spawn(move||{
+   for req in srv.incoming_requests(){
+    let data=data.clone();
+    std::thread::spawn(move||{
+     let range=req.headers().iter()
+      .find(|h|h.field.as_str().to_ascii_lowercase()=="range")
+      .map(|h|h.value.as_str().to_string());
+     let (status,body,cr)=match (support_range,range){
+      (true,Some(r))=>{
+       let spec=r.trim_start_matches("bytes=");
+       let (a,b)=spec.split_once('-').unwrap();
+       let start:usize=a.parse().unwrap();
+       let end:usize=if b.is_empty(){data.len()-1}else{b.parse().unwrap()};
+       let end=end.min(data.len()-1);
+       (206,data[start..=end].to_vec(),
+        Some(format!("bytes {}-{}/{}",start,end,data.len())))
+      }
+      _=>(200,data.clone(),None),
+     };
+     let len=body.len();
+     let reader=Throttled{data:std::io::Cursor::new(body),rate,
+      start:std::time::Instant::now(),sent:0};
+     let mut resp=tiny_http::Response::new(
+      tiny_http::StatusCode(status),vec![],reader,Some(len),None);
+     if let Some(cr)=cr{
+      resp=resp.with_header(tiny_http::Header::from_bytes(
+       &b"Content-Range"[..],cr.as_bytes()).unwrap());
+     }
+     req.respond(resp).ok();
+    });
+   }
+  });
+  format!("http://{}/seg.ts",addr)
+ }
+ fn fake_ts(len:usize)->Vec<u8>{
+  let mut d:Vec<u8>=(0..len).map(|i|(i%251)as u8).collect();
+  d[0]=0x47;d[188]=0x47;d
+ }
+ #[test]
+ fn parallel_range_download_beats_throttled_single(){
+  let data=fake_ts(2_340_000); // 576p Jade segment size
+  let url=mock_segment_server(data.clone(),120_000.0,true);
+  let t0=std::time::Instant::now();
+  let single=download_single(&url).expect("single download");
+  let single_t=t0.elapsed().as_secs_f64();
+  assert_eq!(single,data);
+  let path=format!("{}/parallel-test-seg.ts",std::env::temp_dir().display());
+  let t0=std::time::Instant::now();
+  assert!(download_segment(&url,&path),"parallel download");
+  let par_t=t0.elapsed().as_secs_f64();
+  assert_eq!(std::fs::read(&path).unwrap(),data); // assembled == original
+  println!("MOCK single={:.2}s parallel4={:.2}s speedup={:.2}x",
+   single_t,par_t,single_t/par_t);
+  assert!(par_t<single_t/2.0,"parallel {:.2}s not < half of single {:.2}s",par_t,single_t);
+ }
+ #[test]
+ fn download_falls_back_when_range_unsupported(){
+  let data=fake_ts(300_000);
+  let url=mock_segment_server(data.clone(),5_000_000.0,false);
+  let path=format!("{}/parallel-test-norange.ts",std::env::temp_dir().display());
+  assert!(download_segment(&url,&path));
+  assert_eq!(std::fs::read(&path).unwrap(),data);
+ }
+
+ #[test]
+ fn base_url_https_proxy_with_port(){
+  assert_eq!(base_url("tra.example.com:1243",Some("https"),"1239"),"https://tra.example.com:1243");
+  // forwarded chain: first proto/host wins, case-insensitive
+  assert_eq!(base_url("tra.example.com:1243, other",Some("HTTPS, http"),"1239"),"https://tra.example.com:1243");
+ }
+ #[test]
+ fn base_url_https_proxy_no_port(){
+  assert_eq!(base_url("tra.example.com",Some("https"),"1239"),"https://tra.example.com");
+ }
+ #[test]
+ fn base_url_http_direct_keeps_sub_port(){
+  assert_eq!(base_url("192.168.2.6:1239",None,"1239"),"http://192.168.2.6:1239");
+  assert_eq!(base_url("nas.local",Some("http"),"1239"),"http://nas.local:1239");
+  // bogus proto falls back to http direct form
+  assert_eq!(base_url("nas.local:1239",Some("ftp"),"1239"),"http://nas.local:1239");
+ }
+ #[test]
+ fn base_url_no_host_fallback(){
+  assert_eq!(base_url("",None,"1239"),"http://127.0.0.1:1239");
+  assert_eq!(base_url("",Some("https"),"1239"),"http://127.0.0.1:1239");
+ }
+
+ #[test]
+ fn prefetch_scheduler_order_window_gap_skip(){
+  let mut pf=super::Prefetch::default();
+  pf.init(100,5); // cold start: deliver from 103 (second-to-last)
+  assert_eq!(pf.deliver,Some(103));
+  for seq in 100..=104{pf.offer(seq,format!("http://x/{}.ts",seq));}
+  pf.offer(120,"http://x/120.ts".into()); // beyond window: ignored
+  let started=pf.startable(4);
+  assert_eq!(started.iter().map(|(s,_)|*s).collect::<Vec<_>>(),vec![103,104]);
+  // out-of-order completion: 104 done first, nothing deliverable yet
+  pf.complete(104,Some("/tmp/104.ts".into()));
+  assert!(pf.deliverable().is_empty());
+  // 103 fails: delivered as skip, then 104 in order
+  pf.complete(103,None);
+  let d=pf.deliverable();
+  assert_eq!(d,vec![(103,None),(104,Some("/tmp/104.ts".to_string()))]);
+  assert_eq!(pf.deliver,Some(105));
+  // gap: playlist jumped past delivery seq never started
+  pf.gap_jump(110);
+  assert_eq!(pf.deliver,Some(110));
+  // window cap: only seqs < deliver+8 accepted
+  for seq in 110..=125{pf.offer(seq,format!("http://x/{}.ts",seq));}
+  assert_eq!(pf.queue.len(),8);
+  // parallelism cap
+  let started=pf.startable(4);
+  assert_eq!(started.len(),4);
+  assert!(pf.startable(4).is_empty());
+ }
+ #[test]
+ fn prefetch_parallel_segments_beat_sequential_no_range(){
+  // o11-like: Range unsupported, per-connection throttle 120KB/s.
+  // 5 segments x 468KB (1/5 of a 576p Jade segment, same ratio).
+  let data=fake_ts(468_000);
+  let url=mock_segment_server(data.clone(),120_000.0,false);
+  let dir=std::env::temp_dir();
+  // sequential (old capture behaviour)
+  let t0=std::time::Instant::now();
+  for i in 0..5{
+   let path=format!("{}/prefetch-seq-{}.ts",dir.display(),i);
+   assert!(download_segment(&url,&path));
+   assert_eq!(std::fs::read(&path).unwrap(),data);
+  }
+  let seq_t=t0.elapsed().as_secs_f64();
+  // 4-parallel prefetch via scheduler, deliver in order
+  let mut pf=super::Prefetch::default();
+  pf.init(0,2); // deliver from 0 for the test
+  pf.deliver=Some(0);
+  for seq in 0..5{pf.offer(seq,url.clone());}
+  let (rtx,rrx)=std::sync::mpsc::channel::<(u64,Option<String>)>();
+  let t0=std::time::Instant::now();
+  let mut first_t=None;let mut delivered=vec![];
+  while delivered.len()<5{
+   for (seq,u) in pf.startable(4){
+    let path=format!("{}/prefetch-par-{}.ts",dir.display(),seq);
+    let rtx2=rtx.clone();
+    std::thread::spawn(move||{
+     let ok=download_segment(&u,&path);
+     let _=rtx2.send((seq,if ok{Some(path)}else{None}));
+    });
+   }
+   let (seq,path)=rrx.recv().unwrap();
+   pf.complete(seq,path);
+   for (d,p) in pf.deliverable(){
+    if first_t.is_none(){first_t=Some(t0.elapsed().as_secs_f64());}
+    assert_eq!(std::fs::read(p.unwrap()).unwrap(),data);
+    delivered.push(d);
+   }
+  }
+  let par_t=t0.elapsed().as_secs_f64();
+  assert_eq!(delivered,vec![0,1,2,3,4]);
+  println!("PREFETCH sequential={:.2}s parallel4={:.2}s first={:.2}s speedup={:.2}x",
+   seq_t,par_t,first_t.unwrap(),seq_t/par_t);
+  assert!(par_t<seq_t/1.8,"parallel {:.2}s not much faster than sequential {:.2}s",par_t,seq_t);
+ }
+ #[test]
+ fn download_segment_404_or_dead_server_fails(){
+  // dead server: connection refused -> false (capture then skips/counts)
+  let path=format!("{}/prefetch-dead.ts",std::env::temp_dir().display());
+  assert!(!download_segment("http://127.0.0.1:1/seg.ts",&path));
  }
 }
