@@ -1,0 +1,14 @@
+services:
+  translate:
+    image: zsq00/translate:latest
+    container_name: translate_iptv
+    restart: unless-stopped
+    ports:
+      - "1239:8080"
+    environment:
+      HWACCEL: "vaapi"
+      SUB_PORT: "1239"
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - ./data:/data
