@@ -34,7 +34,7 @@
 
 ## 截图
 
-<img src="screenshots/ui.svg" width="320" alt="管理页首页：频道、翻译额度计数"> <img src="screenshots/subtitle.svg" width="480" alt="实时翻译字幕效果">
+<img src="screenshots/ui.svg" width="320" alt="管理页首页：频道、翻译额度、添加频道"> <img src="screenshots/keys.svg" width="320" alt="密钥页：翻译引擎开关、排序、免费额度">
 
 ## 快速部署（Docker Hub 镜像）
 
