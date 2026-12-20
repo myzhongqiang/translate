@@ -16,7 +16,7 @@ const DEFAULT_EPG_URL:&str="";
 // Hand-filled values are never overwritten.
 fn generic_tvg_id(name:&str)->String{
  name.trim().strip_suffix("-翻译").unwrap_or(name.trim()).chars()
-  .filter(|c|!c.is_whitespace()&&!"-_./\\·・:：()（）[]【】'\"".contains(*c))
+  .filter(|c|!c.is_whitespace()&&!"-_./\\\\·・:：()（）[]【】'\"".contains(*c))
   .map(|c|c.to_ascii_uppercase()).collect()}
 fn fill_tvg_id(name:&str,tvg_id:&str)->String{
  let cur=tvg_id.trim();
@@ -38,14 +38,14 @@ fn extinf(c:&Channel)->String{
 struct ChanState{last_req:Instant,running:bool,seq:u64,dead:bool,gen:u64,last_stop:Option<Instant>,ready:bool,started:Instant}
 #[derive(Clone)]
 struct SubToken{id:String,name:String,hash:String,prefix:String,created:u64,expires:u64,enabled:bool}
-struct Global{channels:Vec<Channel>,tokens:Vec<SubToken>,token_required:bool,epg_url:String,states:HashMap<String,ChanState>,fontsize:u32,bottom:u32,maxchars:u32,res:u32,idle:u64,maxch:usize,asrmax:usize,azure_key:String,azure_region:String,tencent_id:String,tencent_key:String,admin_hash:String,volc_ak:String,volc_sk:String,niu_key:String,aliyun_id:String,aliyun_secret:String,huawei_ak:String,huawei_sk:String,huawei_project:String,huawei_region:String,caiyun_token:String,mymemory_email:String,deepl_key:String,engine_order:Vec<String>,engine_off:Vec<String>,log:Vec<String>}
+struct Global{channels:Vec<Channel>,tokens:Vec<SubToken>,token_required:bool,epg_url:String,states:HashMap<String,ChanState>,fontsize:u32,bottom:u32,maxchars:u32,res:u32,idle:u64,maxch:usize,asrmax:usize,azure_key:String,azure_region:String,tencent_id:String,tencent_key:String,admin_hash:String,volc_ak:String,volc_sk:String,niu_key:String,aliyun_id:String,aliyun_secret:String,huawei_ak:String,huawei_sk:String,huawei_project:String,huawei_region:String,caiyun_token:String,mymemory_email:String,deepl_key:String,engine_order:Vec<String>,engine_off:Vec<String>,glossary:String,audio_pre:bool,asr_model:String,log:Vec<String>}
 type G=Arc<Mutex<Global>>;
 fn now_id()->String{format!("{}",SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis())}
 fn save(g:&G){let s=g.lock().unwrap();let mut arr=vec![];for c in &s.channels{arr.push(serde_json::json!({"id":c.id,"name":c.name,"logo":c.logo,"tvg_id":c.tvg_id,"src":c.src,"engine":c.engine,"lang":c.lang,"tmode":c.tmode,"group":c.group}));}
- let v=serde_json::json!({"channels":arr,"fontsize":s.fontsize,"bottom":s.bottom,"maxchars":s.maxchars,"res":s.res,"idle":s.idle,"maxch":s.maxch,"asrmax":s.asrmax,"azure_key":s.azure_key,"azure_region":s.azure_region,"tencent_id":s.tencent_id,"tencent_key":s.tencent_key,"admin_hash":s.admin_hash,"volc_ak":s.volc_ak,"volc_sk":s.volc_sk,"niu_key":s.niu_key,"aliyun_id":s.aliyun_id,"aliyun_secret":s.aliyun_secret,"huawei_ak":s.huawei_ak,"huawei_sk":s.huawei_sk,"huawei_project":s.huawei_project,"huawei_region":s.huawei_region,"caiyun_token":s.caiyun_token,"mymemory_email":s.mymemory_email,"deepl_key":s.deepl_key,"token_required":s.token_required,"epg_url":s.epg_url,"engine_order":s.engine_order,"engine_off":s.engine_off,"tokens":s.tokens.iter().map(|t|serde_json::json!({"id":t.id,"name":t.name,"hash":t.hash,"prefix":t.prefix,"created":t.created,"expires":t.expires,"enabled":t.enabled})).collect::<Vec<_>>()});
+ let v=serde_json::json!({"channels":arr,"fontsize":s.fontsize,"bottom":s.bottom,"maxchars":s.maxchars,"res":s.res,"idle":s.idle,"maxch":s.maxch,"asrmax":s.asrmax,"azure_key":s.azure_key,"azure_region":s.azure_region,"tencent_id":s.tencent_id,"tencent_key":s.tencent_key,"admin_hash":s.admin_hash,"volc_ak":s.volc_ak,"volc_sk":s.volc_sk,"niu_key":s.niu_key,"aliyun_id":s.aliyun_id,"aliyun_secret":s.aliyun_secret,"huawei_ak":s.huawei_ak,"huawei_sk":s.huawei_sk,"huawei_project":s.huawei_project,"huawei_region":s.huawei_region,"caiyun_token":s.caiyun_token,"mymemory_email":s.mymemory_email,"deepl_key":s.deepl_key,"token_required":s.token_required,"epg_url":s.epg_url,"engine_order":s.engine_order,"engine_off":s.engine_off,"glossary":s.glossary,"audio_pre":s.audio_pre,"asr_model":s.asr_model,"tokens":s.tokens.iter().map(|t|serde_json::json!({"id":t.id,"name":t.name,"hash":t.hash,"prefix":t.prefix,"created":t.created,"expires":t.expires,"enabled":t.enabled})).collect::<Vec<_>>()});
  std::fs::write(&format!("{}/config.json",data_dir()),v.to_string()).ok();}
 fn load()->Global{
- let mut g=Global{channels:vec![],tokens:vec![],token_required:false,epg_url:DEFAULT_EPG_URL.into(),states:HashMap::new(),fontsize:36,bottom:70,maxchars:30,res:540,idle:90,maxch:2,asrmax:2,azure_key:String::new(),azure_region:"westus2".into(),tencent_id:String::new(),tencent_key:String::new(),admin_hash:String::new(),volc_ak:String::new(),volc_sk:String::new(),niu_key:String::new(),aliyun_id:String::new(),aliyun_secret:String::new(),huawei_ak:String::new(),huawei_sk:String::new(),huawei_project:String::new(),huawei_region:"cn-north-4".into(),caiyun_token:String::new(),mymemory_email:String::new(),deepl_key:String::new(),engine_order:default_engine_order(),engine_off:vec![],log:vec![]};
+ let mut g=Global{channels:vec![],tokens:vec![],token_required:false,epg_url:DEFAULT_EPG_URL.into(),states:HashMap::new(),fontsize:36,bottom:70,maxchars:30,res:540,idle:90,maxch:2,asrmax:2,azure_key:String::new(),azure_region:"westus2".into(),tencent_id:String::new(),tencent_key:String::new(),admin_hash:String::new(),volc_ak:String::new(),volc_sk:String::new(),niu_key:String::new(),aliyun_id:String::new(),aliyun_secret:String::new(),huawei_ak:String::new(),huawei_sk:String::new(),huawei_project:String::new(),huawei_region:"cn-north-4".into(),caiyun_token:String::new(),mymemory_email:String::new(),deepl_key:String::new(),engine_order:default_engine_order(),engine_off:vec![],glossary:default_glossary().to_string(),audio_pre:true,asr_model:"sensevoice".into(),log:vec![]};
  if let Ok(t)=std::fs::read_to_string(&format!("{}/config.json",data_dir())){if let Ok(v)=serde_json::from_str::<serde_json::Value>(&t){
   g.fontsize=clamp_fontsize(v["fontsize"].as_u64().unwrap_or(36)as u32); g.bottom=v["bottom"].as_u64().unwrap_or(70)as u32; g.maxchars=v["maxchars"].as_u64().unwrap_or(30)as u32; g.res=v["res"].as_u64().unwrap_or(540)as u32; g.idle=v["idle"].as_u64().unwrap_or(90); g.maxch=v["maxch"].as_u64().unwrap_or(2)as usize; g.asrmax=(v["asrmax"].as_u64().unwrap_or(2)as usize).clamp(1,4);
   g.azure_key=v["azure_key"].as_str().unwrap_or("").into(); g.azure_region=v["azure_region"].as_str().unwrap_or("westus2").into();
@@ -73,8 +73,14 @@ fn load()->Global{
    let off=v["engine_off"].as_array().map(|a|a.iter().filter_map(|x|x.as_str().map(|y|y.to_string())).collect()).unwrap_or_default();
    let (o,f)=sanitize_engines(ord,off);g.engine_order=o;g.engine_off=f;}
   if let Some(u)=v["epg_url"].as_str(){g.epg_url=migrate_epg_url(u);}
+  // glossary/audio_pre (2026-12-19): absent in old configs -> built-in
+  // default glossary + preprocessing on; present-but-empty glossary
+  // means the user cleared it (disabled), kept as-is.
+  if let Some(t)=v["glossary"].as_str(){g.glossary=t.to_string();}
+  if let Some(b)=v["audio_pre"].as_bool(){g.audio_pre=b;}
+  if let Some(t)=v["asr_model"].as_str(){g.asr_model=sanitize_asr_model(t).to_string();}
   if let Some(a)=v["tokens"].as_array(){for t in a{g.tokens.push(SubToken{id:t["id"].as_str().unwrap_or("").into(),name:t["name"].as_str().unwrap_or("").into(),hash:t["hash"].as_str().unwrap_or("").into(),prefix:t["prefix"].as_str().unwrap_or("").into(),created:t["created"].as_u64().unwrap_or(0),expires:t["expires"].as_u64().unwrap_or(0),enabled:t["enabled"].as_bool().unwrap_or(true)});}}
-  if let Some(a)=v["channels"].as_array(){for c in a{g.channels.push(Channel{id:c["id"].as_str().unwrap_or("").into(),name:c["name"].as_str().unwrap_or("").into(),logo:c["logo"].as_str().unwrap_or("").into(),tvg_id:fill_tvg_id(c["name"].as_str().unwrap_or(""),c["tvg_id"].as_str().unwrap_or("")),src:c["src"].as_str().unwrap_or("").into(),engine:c["engine"].as_str().unwrap_or("auto").into(),lang:c["lang"].as_str().unwrap_or("auto").into(),tmode:c["tmode"].as_str().unwrap_or("online").into(),group:c["group"].as_str().unwrap_or(if c["lang"].as_str()==Some("yue"){"粤语台"}else{"英文频道"}).into()});}}}}
+  if let Some(a)=v["channels"].as_array(){for c in a{g.channels.push(Channel{id:c["id"].as_str().unwrap_or("").into(),name:c["name"].as_str().unwrap_or("").into(),logo:c["logo"].as_str().unwrap_or("").into(),tvg_id:fill_tvg_id(c["name"].as_str().unwrap_or(""),c["tvg_id"].as_str().unwrap_or("")),src:c["src"].as_str().unwrap_or("").into(),engine:sanitize_channel_engine(c["engine"].as_str().unwrap_or("auto")).into(),lang:c["lang"].as_str().unwrap_or("auto").into(),tmode:c["tmode"].as_str().unwrap_or("online").into(),group:c["group"].as_str().unwrap_or(if c["lang"].as_str()==Some("yue"){"粤语台"}else{"英文频道"}).into()});}}}}
  // No bundled default channel (2026-12-17): a fresh install
  // starts with an empty channel list; users add their own channels.
  g}
@@ -88,13 +94,26 @@ fn bj_time()->String{
  format!("{:04}-{:02}-{:02} {:02}:{:02}:{:02}",y,mo+1,rem+1,t/3600,(t%3600)/60,t%60)
 }
 fn data_dir()->String{std::env::var("DATA_DIR").unwrap_or("/data".into())}
+// ASR model choice (2026-12-20): global subtitle-page switch,
+// SenseVoice (default, CPU) or Qwen3-ASR on the Intel iGPU (OpenVINO).
+// Anything else in config/API falls back to SenseVoice.
+fn sanitize_asr_model(v:&str)->&'static str{if v=="qwen3"{"qwen3"}else{"sensevoice"}}
+// Per-channel ASR engine (2026-12-20): each channel picks
+// auto/sensevoice/whisper/qwen3 in its edit form; "auto" (and any
+// unknown/legacy value) follows the global subtitle-page default.
+fn sanitize_channel_engine(v:&str)->&'static str{match v{"sensevoice"=>"sensevoice","whisper"=>"whisper","qwen3"=>"qwen3",_=>"auto"}}
+fn resolve_channel_asr(engine:&str,global:&str)->&'static str{match sanitize_channel_engine(engine){"sensevoice"=>"sensevoice","whisper"=>"whisper","qwen3"=>"qwen3",_=>sanitize_asr_model(global)}}
+fn asr_timeout_secs(model:&str,first:bool)->u64{
+ // Qwen3 GPU first call includes OpenVINO compile/cache load (~7-14s
+ // measured on the NAS) on top of inference; SenseVoice load is ~1s.
+ match (model,first){("qwen3",true)=>45,("qwen3",false)=>20,(_,true)=>20,(_,false)=>12}}
 // Translation quota counting (2026-12-17): Azure Translator F0 and
 // Volcengine machine translation both give 2,000,000 free source characters
 // per month; Volcengine has no per-character usage alert, so the container
 // counts itself. Successful Azure/Volc calls add the source text's Unicode
 // character count (same basis as both providers' billing). Cache hits and
 // failed calls are not counted. Persisted to /data/usage.json bucketed by
-// Beijing calendar month, last 6 months kept; a new month starts at 0.
+// UTC+8 calendar month, last 6 months kept; a new month starts at 0.
 // Counting starts at deployment: earlier same-month usage is unknown here,
 // the provider bill remains authoritative.
 const QUOTA_LIMIT:u64=2_000_000; // azure + volc free chars/month
@@ -187,7 +206,7 @@ fn agent()->&'static ureq::Agent{
 fn log(g:&G,m:String){let m=format!("[{}] {}",bj_time(),m);println!("{}",m);let mut s=g.lock().unwrap();s.log.push(m);if s.log.len()>40{s.log.remove(0);}}
 // Global ASR concurrency limit: at most N channels recognise at once
 // (web UI 「同时识别频道数」, 1-4, default 2, applied immediately).
-// Field log: three channels recognised simultaneously, a low-power CPU
+// 2026-12-17 NAS log: several channels recognised simultaneously, the N100
 // was saturated, SenseVoice hit the 8s timeout, got killed and the model
 // reload made the next segment slower still (timeout death spiral,
 // consecutive segments without subtitles, load 8.7). Extra channels now
@@ -435,8 +454,8 @@ fn clean_tail(s:&str,n:u32)->String{
  tail_display(stripped.trim(),n as usize)}
 // ---- ASR hallucination fragments (2026-12-19) ----
 // Language-locked SenseVoice hallucinates a fixed fragment on music /
-// non-speech audio: en-locked outputs a lone "The." (seen on music
-// segments of English channels), which then translates to 「这个。」 and spams the
+// non-speech audio: en-locked outputs a lone "The." (music/news channels
+// music segments), which then translates to 「这个。」 and spams the
 // subtitle. Discard ONLY when the whole segment, normalised, is
 // exactly a known fragment and nothing else — a real short sentence
 // ("The meeting starts", "Thank you for joining us") never matches,
@@ -522,6 +541,72 @@ fn svc_quota(svc:&str,mm_email:bool)->Option<(u64,&'static str)>{
   "mymemory"=>Some((if mm_email{MYMEMORY_DAY_LIMIT}else{5_000},"今日")),
   "niu"=>Some((NIU_DAY_LIMIT,"今日")),
   _=>None}}
+
+// ---- Proper-noun glossary + audio preprocessing (2026-12-19) ----
+// Glossary: one entry per line, `variant1|variant2=固定译法`. Variants
+// may be the English name left untranslated by an engine or a wrong
+// Chinese rendering; after translation every variant is force-replaced
+// with the fixed rendering. Editable on the 设置 page; clearing the box
+// disables it. Only a generic example entry is shipped; users add
+// their own entries.
+fn default_glossary()->&'static str{"Foo|Bar=示例译法"}
+fn parse_glossary(text:&str)->Vec<(Vec<String>,String)>{
+ let mut out=vec![];
+ for line in text.lines(){
+  let line=line.trim();
+  if line.is_empty()||line.starts_with('#'){continue;}
+  if let Some((src,dst))=line.split_once('='){
+   let dst=dst.trim().to_string();
+   let vars:Vec<String>=src.split('|').map(|x|x.trim().to_string()).filter(|x|!x.is_empty()&&*x!=dst).collect();
+   if !dst.is_empty()&&!vars.is_empty(){out.push((vars,dst));}
+  }
+ }
+ // longest variant first so "Foo Bar" wins over "Foo"
+ out.sort_by_key(|(vars,_)|std::cmp::Reverse(vars.iter().map(|v|v.chars().count()).max().unwrap_or(0)));
+ out}
+// Case-insensitive replace for ASCII variants (word-ish: neighbours must
+// not be ASCII letters, so "Foobar" is untouched); plain replace for
+// CJK variants.
+fn replace_variant(text:&str,variant:&str,dst:&str)->String{
+ if variant.chars().all(|c|c.is_ascii()){
+  let (tl,vl)=(text.to_lowercase(),variant.to_lowercase());
+  let mut out=String::new(); let mut i=0;
+  while let Some(pos)=tl[i..].find(&vl){
+   let start=i+pos; let end=start+vl.len();
+   let before_ok=start==0||!tl.as_bytes()[start-1].is_ascii_alphabetic();
+   let after_ok=end>=tl.len()||!tl.as_bytes()[end].is_ascii_alphabetic();
+   out.push_str(&text[i..start]);
+   if before_ok&&after_ok{out.push_str(dst);}else{out.push_str(&text[start..end]);}
+   i=end;
+  }
+  out.push_str(&text[i..]); out
+ }else{
+  text.replace(variant,dst)
+ }
+}
+fn apply_glossary(zh:&str,glossary_text:&str)->String{
+ if zh.is_empty()||glossary_text.trim().is_empty(){return zh.to_string();}
+ let mut out=zh.to_string();
+ for (vars,dst) in parse_glossary(glossary_text){
+  let mut vars=vars; vars.sort_by_key(|v|std::cmp::Reverse(v.chars().count()));
+  for v in &vars{out=replace_variant(&out,v,&dst);}
+ }
+ out
+}
+// Audio preprocessing before ASR (2026-12-19): highpass rumble,
+// FFT denoise, dynamic loudness normalisation. Runs only on the ASR
+// wav extraction (CPU, ~10s segment), never on the VAAPI encode chain,
+// so it adds no playback latency beyond the existing ASR stage.
+// Tuned 2026-12-19 on real+controlled segments: stronger denoise
+// (nf=-25) erased quiet speech and dynaudnorm p=0.9 clipped segment
+// starts; nf=-40 + p=0.7 kept quiet speech, fixed noisy words, and
+// turned music hallucination into a discardable fragment.
+const AUDIO_PRE_FILTER:&str="highpass=f=80,afftdn=nf=-40,dynaudnorm=f=200:g=15:p=0.7:m=5";
+fn audio_extract_args(raw:&str,wav:&str,pre:bool)->Vec<String>{
+ let mut a:Vec<String>=vec!["-y".into(),"-i".into(),raw.into(),"-vn".into()];
+ if pre{a.push("-af".into());a.push(AUDIO_PRE_FILTER.into());}
+ a.extend(["-ar".into(),"16000".into(),"-ac".into(),"1".into(),wav.into()]);
+ a}
 fn translate_chain(g:&G,ch:&Channel,text:&str,sl:&str,ctx:&str)->(String,bool){
  if ch.tmode=="local"{
   // local dictionary: no context (word substitution has no use for it)
@@ -794,7 +879,7 @@ fn aliyun_translate(text:&str,src:&str,id:&str,secret:&str)->Option<String>{
 // {project_id}/machine-translation/text-translation, body
 // {text,from,to,scene}. Language list now only en/zh (others marked
 // retiring; no Cantonese). NOTE: Huawei announced the NLP service
-// shutdown for 2025-12-30; kept as an optional slot as an optional slot.
+// shutdown for 2025-12-30; kept as an optional slot as requested.
 fn huawei_authorization(ak:&str,sk:&str,method:&str,uri:&str,host:&str,body:&str,x_sdk_date:&str)->String{
  let canon_uri=if uri.ends_with('/'){uri.to_string()}else{format!("{}/",uri)};
  let canon_headers=format!("content-type:application/json\nhost:{}\nx-sdk-date:{}\n",host,x_sdk_date);
@@ -1039,7 +1124,7 @@ fn resolve_source(g:&G,ch:&Channel)->(String,Option<AutoCtx>){
  (ch.src.clone(),None)
 }
 // ---- Playlist tail parsing / poll cadence / live-edge jump ----
-// Long-window DVR playlists hold ~1875 segments (2h window, 3.84s each):
+// DVR-style playlists hold ~1875 segments (2h window, 3.84s each):
 // polling the whole list every 700ms and offering every segment kept
 // the CDN busy, and a pipeline that fell behind never caught up --
 // the old segments stay in the list for 2h, so the expiry gap-jump
@@ -1047,7 +1132,7 @@ fn resolve_source(g:&G,ch:&Channel)->(String,Option<AutoCtx>){
 // Fixes: parse only the tail, poll at half the target duration
 // (2s floor), and jump to the live edge when badly behind. The jump
 // only applies to large DVR lists (>32 segments): small lists
-// (short-window ~20, medium-window ~6) keep their exact old behaviour and
+// (short ~20, very short ~6) keep their exact old behaviour and
 // self-heal via gap_jump when segments expire.
 const PLAYLIST_TAIL:usize=64;
 const LIVE_JUMP_MIN_LIST:usize=33;
@@ -1110,7 +1195,7 @@ fn live_jump_target(deliver:u64,media_seq:u64,total:usize,avg_dur:f64)->Option<(
  None
 }
 // ---- Segment download: parallel Range parts vs single connection ----
-// Long-haul style links can throttle a single TCP connection to ~1Mbps
+// NAS->VPS style links can throttle a single TCP connection to ~1Mbps
 // while parallel connections aggregate several times that. A 576p
 // segment (2.34MB) needs ~20s single-connection but ~6s over 4 ranges.
 fn valid_ts(buf:&[u8])->bool{
@@ -1144,7 +1229,7 @@ fn read_body(r:ureq::Response)->Option<Vec<u8>>{
 // Plain single-connection download, 30s timeout for slow links.
 // The _ex form also reports 404/410 ("gone": the segment expired
 // from the source window) so capture can restart at the live edge
-// immediately instead of retrying a dead segment (cold
+// immediately instead of retrying a dead segment (slow-source cold
 // start race) while the player spins.
 fn is_gone_status(code:u16)->bool{code==404||code==410}
 fn download_single_ex(url:&str)->(Option<Vec<u8>>,bool){
@@ -1165,7 +1250,7 @@ fn download_single(url:&str)->Option<Vec<u8>>{download_single_ex(url).0}
 // hammering a struggling CDN. A host that ignores Range (probe
 // answers 200 with the whole segment) is remembered as NoRange:
 // still single-connection, but prefetch parallelism stays -- that
-// parallelism is exactly what throttled-source links rely on.
+// parallelism is exactly what throttled links rely on.
 const PROBE_SLOW_SECS:f64=2.5;
 const PROBE_TIMEOUT_SECS:u64=4;
 const HOST_MEMORY_TTL_SECS:u64=900;
@@ -1199,7 +1284,7 @@ fn host_memory()->&'static Mutex<HostMemory>{
 }
 fn probe_is_slow(elapsed_secs:f64,threshold_secs:f64)->bool{elapsed_secs>threshold_secs}
 // Range parts per segment: slow host = single connection; short
-// segments (<5s, e.g. 3.84s DVR segments) split in 2 instead of 4 so total
+// segments (<5s, e.g. 3.84s) split in 2 instead of 4 so total
 // concurrency stays bounded; everything else keeps the old 4.
 fn range_parts_for(seg_dur:f64,host_slow:bool)->u64{
  if host_slow{1}else if seg_dur>0.0&&seg_dur<5.0{2}else{4}
@@ -1296,7 +1381,7 @@ fn download_segment(url:&str,path:&str)->bool{
 const PREFETCH_PARALLEL:usize=4;
 const PREFETCH_WINDOW:u64=8;
 // Prefetch concurrency: short segments (<5s) or a remembered-slow
-// host get 2 concurrent segment downloads instead of 4. Worst
+// host get 2 concurrent segment downloads instead of 4. Worst case
 // case drops from 4 prefetch x 4 range parts (+probes, ~20 conns)
 // to 2 x single = 2; normal long-segment sources keep 4.
 fn prefetch_parallel_for(seg_dur:f64,host_slow:bool)->usize{
@@ -1396,7 +1481,7 @@ impl Prefetch{
 // - large DVR lists: falling >6 segments / >30s behind jumps to the
 //   second-to-last segment, discarding the backlog (logged);
 // - a segment answering 404/410 (expired from the source window,
-//   cold-start race) restarts capture immediately at the
+//   slow-source cold-start race) restarts capture immediately at the
 //   fresh live edge instead of retrying/skipping while the player
 //   spins. Restarts re-resolve the source (fresh variant URL) and
 //   are capped when no segment gets delivered in between.
@@ -1661,6 +1746,9 @@ fn pipeline(g:G,ch:Channel,gen:u64,keep_stale:bool){
    let g2=g.clone(); let ch2=ch.clone();
    std::thread::spawn(move||{
      let mut sv=sv;
+     let mut sv_kind=String::new(); // which model the live daemon runs
+     let mut qwen3_failed=false; // sticky fallback until engine choice changes
+     let mut prev_asr=String::new();
      let mut first_seg=true; let mut first_asr=true;
      let mut prev_text=String::new(); // previous segment ASR text (context/merge source)
      // P1: SenseVoice daemon reader thread so reads can time out
@@ -1669,10 +1757,11 @@ fn pipeline(g:G,ch:Channel,gen:u64,keep_stale:bool){
      // On timeout/EOF the daemon is killed+waited (no zombie) and respawned
      // for the next segment; this segment simply gets no subtitle rather
      // than stalling the pipeline or cold-starting Whisper (~9.6s).
-     let spawn_sv=|g:&G,name:&str,lang:&str|->Option<(std::process::Child,std::process::ChildStdin,std::sync::mpsc::Receiver<String>)>{
+     let spawn_sv=|g:&G,name:&str,lang:&str,model:&str|->Option<(std::process::Child,std::process::ChildStdin,std::sync::mpsc::Receiver<String>)>{
        // lock recognition to the channel language instead of auto-guess;
-       // sensevoice.py validates against auto/zh/en/ja/ko/yue
-       let mut child=Command::new("python3").arg(format!("{}/sensevoice.py",app_dir())).env("SENSEVOICE_LANG",lang).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+       // both daemons read SENSEVOICE_LANG (auto/zh/en/ja/ko/yue)
+       let script=if model=="qwen3"{"qwen3_gpu.py"}else{"sensevoice.py"};
+       let mut child=Command::new("python3").arg(format!("{}/{}",app_dir(),script)).env("SENSEVOICE_LANG",lang).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
        let stdin=child.stdin.take()?;
        let stdout=child.stdout.take()?;
        let (ltx,lrx)=std::sync::mpsc::channel::<String>();
@@ -1680,12 +1769,18 @@ fn pipeline(g:G,ch:Channel,gen:u64,keep_stale:bool){
          let mut rd=BufReader::new(stdout);
          loop{let mut line=String::new();
           match rd.read_line(&mut line){Ok(0)|Err(_)=>break,Ok(_)=>{if ltx.send(line).is_err(){break;}}}}});
-       log(g,format!("[{}] SenseVoice 已启动",name));
+       log(g,format!("[{}] ASR daemon 已启动 ({})",name,if model=="qwen3"{"Qwen3核显"}else{"SenseVoice"}));
        Some((child,stdin,lrx))};
      loop{
       {let s=g2.lock().unwrap(); if let Some(st)=s.states.get(&ch2.id){if st.gen!=gen||st.dead{break;}}else{break;}}
       let (seq,raw)=match rx.recv_timeout(std::time::Duration::from_millis(500)){Ok(v)=>v,Err(std::sync::mpsc::RecvTimeoutError::Timeout)=>continue,Err(_)=>break};
       let wav=format!("/tmp/{}_a{}.wav",ch2.id,seq);
+      // Per-channel engine is read live each segment (edit form change
+      // applies next segment, same as the global default switch).
+      let cur_engine={let s=g2.lock().unwrap();s.channels.iter().find(|c|c.id==ch2.id).map(|c|c.engine.clone()).unwrap_or_else(||ch2.engine.clone())};
+      let cur_global={g2.lock().unwrap().asr_model.clone()};
+      let cur_asr=resolve_channel_asr(&cur_engine,&cur_global);
+      if prev_asr!=cur_asr{if !prev_asr.is_empty(){qwen3_failed=false;}prev_asr=cur_asr.to_string();}
       let dur=probe_dur(&raw);
       // Cold-start fast path: the first segment of a run is published
       // without subtitles instead of waiting for SenseVoice model load +
@@ -1695,16 +1790,25 @@ fn pipeline(g:G,ch:Channel,gen:u64,keep_stale:bool){
       // segment's burned text is blank.
       if first_seg{
         first_seg=false;
-        if ch2.engine!="whisper"&&sv.is_none(){sv=spawn_sv(&g2,&ch2.name,&ch2.lang);}
+        if cur_asr!="whisper"&&sv.is_none(){
+          let want=if qwen3_failed{"sensevoice".to_string()}else{cur_asr.to_string()};
+          sv=spawn_sv(&g2,&ch2.name,&ch2.lang,&want);sv_kind=want;}
         log(&g2,format!("[{}] 冷启动首分片快速通道（无字幕，字幕自第二分片起）",ch2.name));
         if tx2.send((seq,raw,dur,String::new(),false,wav)).is_err(){break;}
         continue;
       }
       if std::fs::metadata(&raw).map(|m|m.len()).unwrap_or(0)<10000{log(&g2,format!("[{}] capture fail",ch2.name));let _=tx2.send((seq,raw,dur,String::new(),false,wav));continue;}
-      run("ffmpeg",&["-y","-i",&raw,"-vn","-ar","16000","-ac","1",&wav]);
+      {let pre={g2.lock().unwrap().audio_pre};
+       let args=audio_extract_args(&raw,&wav,pre);
+       let argrefs:Vec<&str>=args.iter().map(|x|x.as_str()).collect();
+       if !run("ffmpeg",&argrefs)&&pre{
+        // filter chain unavailable on this ffmpeg build: plain extract
+        log(&g2,format!("[{}] 音频预处理失败，回退普通抽取",ch2.name));
+        run("ffmpeg",&["-y","-i",&raw,"-vn","-ar","16000","-ac","1",&wav]);
+       }}
       let mut text=String::new();
-      // ASR permit: max 2 channels recognising at once (SenseVoice and
-      // Whisper share it). Queue wait (<=20s) is separate from the
+      // ASR permit: max N channels recognising at once (SenseVoice,
+      // Qwen3 and Whisper all share it, incl. multi-channel Qwen3). Queue wait (<=20s) is separate from the
       // recognition timeout below. No permit -> no subtitle this segment,
       // pipeline keeps moving.
       let permit=match asr_semaphore().acquire(std::time::Duration::from_secs(20),
@@ -1716,22 +1820,46 @@ fn pipeline(g:G,ch:Channel,gen:u64,keep_stale:bool){
        AsrAcquire::QueueTimeout=>{log(&g2,format!("[{}] 识别排队超过20秒，本分片无字幕",ch2.name));None}
        AsrAcquire::Cancelled=>{log(&g2,format!("[{}] 频道已停止，放弃排队识别",ch2.name));None}
       };
-      if permit.is_some()&&ch2.engine!="whisper"{
-        if sv.is_none(){sv=spawn_sv(&g2,&ch2.name,&ch2.lang);}
-        let mut sv_dead=false;
-        if let Some((_,stdin,lrx))=&mut sv{
-          if writeln!(stdin,"{}",wav).is_err()||stdin.flush().is_err(){sv_dead=true;}
-          else{match lrx.recv_timeout(std::time::Duration::from_secs(if first_asr{20}else{12})){
-            Ok(line)=>{text=line.trim().to_string();}
-            Err(_)=>{sv_dead=true;log(&g2,format!("[{}] SenseVoice 超时/无响应，重启 daemon，本分片无字幕",ch2.name));}
-          }}
-        }
-        first_asr=false;
-        if sv_dead{
+      if permit.is_some()&&cur_asr!="whisper"{
+        // Model switch is read per segment: changing it on the subtitle
+        // page respawns the daemon on the next segment. Qwen3 failure
+        // (no GPU/model/OpenVINO, timeout, EOF) falls back to SenseVoice
+        // for the rest of this run and retries this segment once.
+        let want=if qwen3_failed{"sensevoice".to_string()}else{cur_asr.to_string()};
+        if sv.is_some()&&sv_kind!=want{
+          log(&g2,format!("[{}] 识别模型切换 {} -> {}，重启 daemon",ch2.name,sv_kind,want));
           if let Some((mut child,_,_))=sv.take(){child.kill().ok();child.wait().ok();}
+          first_asr=true;
         }
+        if sv.is_none(){sv=spawn_sv(&g2,&ch2.name,&ch2.lang,&want);sv_kind=want.clone();}
+        let asr_t0=Instant::now();
+        let mut attempt=0;
+        loop{
+          attempt+=1;
+          let mut sv_dead=false;
+          if let Some((_,stdin,lrx))=&mut sv{
+            if writeln!(stdin,"{}",wav).is_err()||stdin.flush().is_err(){sv_dead=true;}
+            else{match lrx.recv_timeout(std::time::Duration::from_secs(asr_timeout_secs(&sv_kind,first_asr))){
+              Ok(line)=>{text=line.trim().to_string();}
+              Err(_)=>{sv_dead=true;}
+            }}
+          }else{sv_dead=true;}
+          first_asr=false;
+          if !sv_dead{break;}
+          if let Some((mut child,_,_))=sv.take(){child.kill().ok();child.wait().ok();}
+          if sv_kind=="qwen3"&&attempt==1{
+            qwen3_failed=true;
+            log(&g2,format!("[{}] Qwen3核显不可用/超时，自动回退 SenseVoice（本轮不再重试 Qwen3）",ch2.name));
+            sv=spawn_sv(&g2,&ch2.name,&ch2.lang,"sensevoice");sv_kind="sensevoice".to_string();
+            first_asr=true;
+            continue;
+          }
+          log(&g2,format!("[{}] ASR 超时/无响应，重启 daemon，本分片无字幕",ch2.name));
+          break;
+        }
+        log(&g2,format!("[{}] ASR耗时 {:.2}s ({})",ch2.name,asr_t0.elapsed().as_secs_f64(),sv_kind));
       }
-      if permit.is_some()&&ch2.engine=="whisper"{
+      if permit.is_some()&&cur_asr=="whisper"{
         // Whisper only when explicitly chosen; 20s cap, kill+wait on timeout.
         if let Ok(mut child)=Command::new(format!("{}/whisper-cli",app_dir())).args(["-m",&format!("{}/model.bin",app_dir()),"-f",&wav,"-l","auto","-nt","-np"]).stdout(Stdio::piped()).stderr(Stdio::null()).spawn(){
           let deadline=Instant::now()+std::time::Duration::from_secs(20);
@@ -1778,6 +1906,11 @@ fn pipeline(g:G,ch:Channel,gen:u64,keep_stale:bool){
         // cap stored history at 200 chars (context_of caps at 80 anyway)
         prev_text=if cur.chars().count()>200{cur.chars().skip(cur.chars().count()-200).collect()}else{cur};
         r};
+      // glossary force-replace on translated text only (never on
+      // original-text fallback, which must stay verbatim)
+      let zh=if !is_orig&&!zh.is_empty(){
+        let gl={g2.lock().unwrap().glossary.clone()};
+        apply_glossary(&zh,&gl)}else{zh};
       log(&g2,format!("[{}] {} -> {}",ch2.name,text.chars().take(60).collect::<String>(),zh.chars().take(40).collect::<String>()));
       if tx2.send((seq,raw,dur,zh,is_orig,wav)).is_err(){break;}
      }
@@ -1969,15 +2102,15 @@ fn handle(mut req:tiny_http::Request,g:G){
   let sub_port=std::env::var("SUB_PORT").unwrap_or("1239".into());
   let host=base_url(&raw_host,header_val("x-forwarded-proto").as_deref(),&sub_port);
   if url=="/"||url=="/index.html"{
-   let (chs,epg_url,keys,fontsize,bottom,maxchars,res,idle,maxch,asrmax,logs,states,tokens,token_required)={let s=g.lock().unwrap();
+   let (chs,epg_url,keys,fontsize,bottom,maxchars,res,idle,maxch,asrmax,logs,states,tokens,token_required,glossary,audio_pre,asr_model)={let s=g.lock().unwrap();
      (s.channels.clone(),s.epg_url.clone(),(!s.azure_key.is_empty(),s.azure_region.clone(),!s.tencent_id.is_empty()&&!s.tencent_key.is_empty(),!s.volc_ak.is_empty()&&!s.volc_sk.is_empty(),!s.niu_key.is_empty(),!s.aliyun_id.is_empty()&&!s.aliyun_secret.is_empty(),!s.huawei_ak.is_empty()&&!s.huawei_sk.is_empty()&&!s.huawei_project.is_empty(),s.huawei_project.clone(),s.huawei_region.clone(),!s.caiyun_token.is_empty(),!s.mymemory_email.is_empty(),!s.deepl_key.is_empty(),!s.admin_hash.is_empty()),s.fontsize,s.bottom,s.maxchars,s.res,s.idle,s.maxch,s.asrmax,s.log.join("\n"),
-      s.states.iter().map(|(k,v)|(k.clone(),(v.running&&!v.dead,v.last_req.elapsed().as_secs()))).collect::<HashMap<_,_>>(),s.tokens.clone(),s.token_required)};
+      s.states.iter().map(|(k,v)|(k.clone(),(v.running&&!v.dead,v.last_req.elapsed().as_secs()))).collect::<HashMap<_,_>>(),s.tokens.clone(),s.token_required,s.glossary.clone(),s.audio_pre,s.asr_model.clone())};
    let mut group_map:Vec<(String,String)>=vec![];
    for c in &chs{let (run,idle)=states.get(&c.id).cloned().unwrap_or((false,0));
      let status=if run{format!("翻译中（{}秒前有分片请求）",idle)}else{"待机".to_string()};
      let dot=if run{"#2ecc71"}else{"#888"};
      let tile=format!("<div class=tile><div class=tname>{}</div><div class=tsub>{} · {} · {}</div><div class=tstatus><span class=dot style=\"background:{} \"></span>{}</div><div class=btns><button class=bedit onclick=\"edit('{}')\">编辑</button><button class=bdel onclick=\"del('{}')\">删除</button></div></div>",
-       c.name,c.engine,c.lang,match c.tmode.as_str(){"local"=>"本地模型","google"=>"谷歌","azure"=>"微软","tencent"=>"腾讯","volc"=>"火山","niu"=>"小牛","aliyun"=>"阿里云","huawei"=>"华为云","caiyun"=>"彩云小译","mymemory"=>"MyMemory","deepl"=>"DeepL",_=>"在线自动"},dot,status,c.id,c.id); if let Some(e)=group_map.iter_mut().find(|e|e.0==c.group){e.1.push_str(&tile);}else{group_map.push((c.group.clone(),tile));}}
+       c.name,match c.engine.as_str(){"qwen3"=>"Qwen3核显","sensevoice"=>"SenseVoice","whisper"=>"Whisper",_=>"识别自动"},c.lang,match c.tmode.as_str(){"local"=>"本地模型","google"=>"谷歌","azure"=>"微软","tencent"=>"腾讯","volc"=>"火山","niu"=>"小牛","aliyun"=>"阿里云","huawei"=>"华为云","caiyun"=>"彩云小译","mymemory"=>"MyMemory","deepl"=>"DeepL",_=>"在线自动"},dot,status,c.id,c.id); if let Some(e)=group_map.iter_mut().find(|e|e.0==c.group){e.1.push_str(&tile);}else{group_map.push((c.group.clone(),tile));}}
    let mut rows=String::new(); let mut gpages=String::new(); for (gi,(gname,tiles)) in group_map.iter().enumerate(){
      let count=chs.iter().filter(|c|&c.group==gname).count();
      rows.push_str(&format!("<div class=\"gcard\" onclick=\"openGroup({})\" oncontextmenu=\"return renameGroup(\'{}\')\" ontouchstart=\"lpStart(event,\'{}\')\" ontouchmove=\"lpMove(event)\" ontouchend=\"lpEnd()\" ontouchcancel=\"lpEnd()\"><div class=\"gname\">{}</div><div class=\"gcount\">{} 个频道 ›</div></div>",gi,gname,gname,gname,count));
@@ -2026,6 +2159,11 @@ fn handle(mut req:tiny_http::Request,g:G){
      out.push_str(&format!("<div class=\"krow{} engrow\" data-svc=\"{}\" style=\"--kc:{}\"><button class=\"kmain\" onclick=\"openKey('k-{}')\"><span class=\"kico\">{}</span><span class=\"kname\">{}<span class=\"kfree\">{}</span></span><span class=\"kstat{}\">{}</span></button><button class=\"kmove\" onclick=\"engMove(this,-1)\" title=\"上移\">↑</button><button class=\"kmove\" onclick=\"engMove(this,1)\" title=\"下移\">↓</button><label class=\"switch\"><input type=\"checkbox\"{} onchange=\"engToggle(this)\"><span></span></label></div>",
       if conf&&on{" on"}else{""},svc,color,svc,ico,name,engine_free_note(svc),if conf&&on{" on"}else{""},stat,if on{" checked"}else{""}));}
     out};
+   let glossary_esc=glossary.replace('&',"&amp;").replace('<',"&lt;").replace('>',"&gt;");
+   let audio_pre_sel=if audio_pre{" selected"}else{""};
+   let audio_pre_off_sel=if audio_pre{""}else{" selected"};
+   let asr_sv_sel=if asr_model=="qwen3"{""}else{" selected"};
+   let asr_qw_sel=if asr_model=="qwen3"{" selected"}else{""};
    let html=format!(r#"<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>实时翻译</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='.55' stop-color='%234f46e5'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='4' y='4' width='120' height='120' rx='28' fill='url(%23g)'/%3E%3Cpath d='M30 24 h44 a14 14 0 0 1 14 14 v22 a14 14 0 0 1 -14 14 H48 l-16 14 v-14 h-2 a14 14 0 0 1 -14 -14 V38 a14 14 0 0 1 14 -14 Z' fill='%23fff'/%3E%3Ctext x='52' y='63' font-family='sans-serif' font-size='36' font-weight='700' fill='%232563eb' text-anchor='middle'%3E%E6%96%87%3C/text%3E%3Cpath d='M62 62 h36 a14 14 0 0 1 14 14 v16 a14 14 0 0 1 -14 14 h-4 v12 l-15 -12 H62 a14 14 0 0 1 -14 -14 V76 a14 14 0 0 1 14 -14 Z' fill='%23dbeafe'/%3E%3Ctext x='80' y='97' font-family='sans-serif' font-size='32' font-weight='700' fill='%237c3aed' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E"><style>
 *{{box-sizing:border-box}}body{{font-family:-apple-system,sans-serif;margin:0;background:#0f1420;color:#eef2f7;padding:20px 16px 110px}}
 .brand{{display:flex;align-items:center;gap:12px;margin:6px 0 4px}}.brand svg{{width:46px;height:46px;flex:none;border-radius:12px;box-shadow:0 6px 18px rgba(79,70,229,.45)}}
@@ -2041,7 +2179,7 @@ button{{padding:13px 16px;border:0;border-radius:13px;font-size:15px;font-weight
 .bedit{{background:#2563eb;color:#fff}}.bdel{{background:rgba(255,90,120,.15);color:#ff9db1}}
 .bmain{{background:#2563eb;color:#fff;width:100%;padding:16px;font-size:16px;margin-top:8px}}
 .panel{{background:#182238;border-radius:18px;padding:18px;margin:10px 0}}
-input[type=text],input[type=password],select{{width:100%;padding:15px;margin:6px 0;border-radius:12px;border:1px solid #2c3d5f;background:#0f1830;color:#eef2f7;font-size:16px}}
+input[type=text],input[type=password],select,textarea{{width:100%;padding:15px;margin:6px 0;border-radius:12px;border:1px solid #2c3d5f;background:#0f1830;color:#eef2f7;font-size:16px}}textarea{{min-height:180px;font-size:14px;line-height:1.6}}
 label{{display:block;margin:16px 0 4px;color:#c6d4ea}}label b{{float:right;color:#4da3ff}}
 input[type=range]{{width:100%;height:36px;accent-color:#2563eb}}
 .status{{color:#93a7c9;font-size:13px;margin:8px 0}}
@@ -2118,7 +2256,7 @@ pre{{background:#0a0f1c;color:#9fb4d0;border-radius:16px;padding:14px;white-spac
 <div class="sec">添加 / 编辑频道</div><div class="panel">
 <input type="hidden" id="cid"><input type="text" id="name" placeholder="频道名"><input type="text" id="logo" placeholder="频道图标链接（可空）"><label>tvg-id（节目单ID，可空：留空按频道名自动生成对齐统一EPG，填了用填的）</label><input type="text" id="tvgid" placeholder="tvg-id，如 频道A / NEWSCHANNEL"><input type="text" id="src" placeholder="HLS 链接 m3u8">
 <select id="lang"><option value="auto">源语言：自动</option><option value="yue">粤语→普通话（微软）</option><option value="en">英语（谷歌）</option><option value="ja">日语</option><option value="ko">韩语</option><option value="fr">法语</option><option value="de">德语</option><option value="es">西班牙语</option></select>
-<select id="engine"><option value="auto">识别：自动（SenseVoice优先）</option><option value="sensevoice">SenseVoice（中英日韩粤）</option><option value="whisper">Whisper（99语言）</option></select>
+<label>识别引擎<span class="kfree">单独控制本频道，优先于设置页统一控制</span></label><select id="engine"><option value="auto">识别：自动（跟随设置页默认）</option><option value="sensevoice">SenseVoice（中英日韩粤，CPU）</option><option value="qwen3">Qwen3-ASR 核显 GPU（更准，不可用自动回退 SenseVoice）</option><option value="whisper">Whisper（99语言）</option></select>
 <select id="tmode"><option value="online">翻译方式：在线自动（微软→火山→阿里→华为→彩云→DeepL→MyMemory→谷歌→腾讯→小牛，粤语只走支持的）</option><option value="google">在线：谷歌（适合英/日/韩/法/德/西等外语，不支持粤语，免费）</option><option value="azure">在线：微软（适合粤语→普通话，也支持外语，200万字/月免费）</option><option value="tencent">在线：腾讯（适合粤语→普通话备用，外语也可）</option><option value="volc">在线：火山引擎（适合外语，200万字/月免费，需填AK/SK）</option><option value="niu">在线：小牛翻译（适合外语，20万字/天免费，需填APIKEY）</option><option value="aliyun">在线：阿里云（支持粤语→普通话和外语，100万字/月免费，需填AccessKey）</option><option value="huawei">在线：华为云（英译中，100万字/月免费，需填AK/SK/项目ID；NLP已公告下线）</option><option value="caiyun">在线：彩云小译（英/日译中，不支持粤语，需填Token）</option><option value="deepl">在线：DeepL（支持粤语和外语，上下文不计费，需填Auth Key）</option><option value="mymemory">在线：MyMemory（免密钥，填邮箱5万字/天，不支持粤语）</option><option value="local">翻译方式：本地模型（粤语词典转换，不联网；英文保留原文）</option></select>
 <input type="text" id="group" list="grouplist" placeholder="分组（选已有或输入新分组名）"><datalist id="grouplist">{}</datalist>
 <button class="bmain" onclick="add()">保存频道</button></div>
@@ -2130,7 +2268,10 @@ pre{{background:#0a0f1c;color:#9fb4d0;border-radius:16px;padding:14px;white-spac
 <label>无人观看停止（秒） <b id="idv">{}</b></label><input type="range" min="5" max="600" step="5" value="{}" id="idle">
 <label>同时翻译频道数 <b id="mxv">{}</b></label><input type="range" min="1" max="4" value="{}" id="maxch">
 <label>同时识别频道数 <b id="asv">{}</b></label><input type="range" min="1" max="4" value="{}" id="asrmax">
-<button class="bmain" onclick="setStyle()">应用设置</button></div>{token_panel}
+<label>识别前音频预处理（降噪+音量均衡，提升识别准确度）</label><select id="audiopre"><option value="1"{audio_pre_sel}>开启（推荐）</option><option value="0"{audio_pre_off_sel}>关闭</option></select>
+<label>默认识别模型<span class="kfree">统一控制：频道选自动时跟随此设置</span></label><select id="asrmodel"><option value="sensevoice"{asr_sv_sel}>SenseVoice（CPU，默认）</option><option value="qwen3"{asr_qw_sel}>Qwen3-ASR 核显 GPU（更准）</option></select>
+<button class="bmain" onclick="setStyle()">应用设置</button></div>
+<div class="sec">专有名词表</div><div class="panel"><label>每行一条：原文或错误译法=固定译法，多个写法用 | 分隔。翻译后强制替换，如 Foo|Bar=示例译法。清空保存即停用。</label><textarea id="glossary">{glossary_esc}</textarea><button class="bmain" onclick="setGlossary()">保存词表</button><button class="bcancel" style="width:100%;margin-top:8px" onclick="resetGlossary()">恢复内置默认词表</button></div>{token_panel}
 <div class="sec">EPG 节目单地址</div><div class="panel"><label>所有节目统一从这个地址拿节目单（订阅头部 x-tvg-url），支持 .xml 和 .xml.gz，留空不输出</label><input type="text" id="epgurl" value="{epg_url}" placeholder="https://…/epg.xml 或 https://…/epg.xml.gz"><button class="bmain" onclick="setEpg()">保存 EPG 地址</button></div>
 
 </div><div class="page" id="pg-key"><div class="sec">翻译密钥</div><div class="klist">
@@ -2160,7 +2301,9 @@ function engMove(btn,dir){{let row=btn.closest('.engrow');let sib=dir<0?row.prev
 function engToggle(cb){{let rows=[...document.querySelectorAll('.engrow')];if(rows.filter(r=>r.querySelector('input[type=checkbox]').checked).length===0){{cb.checked=true;alert('至少保留一个翻译引擎开启');return}}engSave()}}
 function closeKey(m){{m.classList.remove('on')}}
 function saveKey(btn){{let m=btn.closest('.kmodal');let parts=[];m.querySelectorAll('input[data-k]').forEach(i=>parts.push(i.dataset.k+'='+encodeURIComponent(i.value)));fetch(m.dataset.api,{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:parts.join('&')}}).then(()=>{{closeKey(m);sessionStorage.setItem('tab','pg-key');location.reload()}})}}
-function setStyle(){{fetch('/api/style?fontsize='+fs.value+'&bottom='+bt.value+'&maxchars='+mc.value+'&res='+res.value+'&idle='+idle.value+'&maxch='+maxch.value+'&asrmax='+asrmax.value).then(()=>location.reload())}}
+function setStyle(){{fetch('/api/style?fontsize='+fs.value+'&bottom='+bt.value+'&maxchars='+mc.value+'&res='+res.value+'&idle='+idle.value+'&maxch='+maxch.value+'&asrmax='+asrmax.value+'&audio_pre='+document.getElementById('audiopre').value+'&asr_model='+document.getElementById('asrmodel').value).then(()=>location.reload())}}
+function setGlossary(){{fetch('/api/glossary',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'glossary='+encodeURIComponent(document.getElementById('glossary').value)}}).then(()=>{{sessionStorage.setItem('tab','pg-sub');location.reload()}})}}
+function resetGlossary(){{if(confirm('恢复内置默认词表？自定义内容将被覆盖'))fetch('/api/glossary',{{method:'POST',headers:{{'Content-Type':'application/x-www-form-urlencoded'}},body:'reset=1'}}).then(()=>{{sessionStorage.setItem('tab','pg-sub');location.reload()}})}}
 fs.oninput=e=>fsv.textContent=e.target.value;bt.oninput=e=>btv.textContent=e.target.value;mc.oninput=e=>mcv.textContent=e.target.value;idle.oninput=e=>idv.textContent=e.target.value;maxch.oninput=e=>mxv.textContent=e.target.value;asrmax.oninput=e=>asv.textContent=e.target.value;
 let lpTimer=null,lpX=0,lpY=0,lpFiredAt=0,renameAt=0;
 function lpStart(e,name){{let t=e.touches[0];lpX=t.clientX;lpY=t.clientY;clearTimeout(lpTimer);lpTimer=setTimeout(()=>{{lpFiredAt=Date.now();renameGroup(name)}},600)}}
@@ -2181,10 +2324,10 @@ if(sessionStorage.getItem('tab')==='pg-sub'){{sessionStorage.removeItem('tab');t
 </script></div>
 <div class="tabbar">
 <div class="tab on" onclick="tab('pg-ch',this)"><span class="ic">▦</span>频道</div>
-<div class="tab" onclick="tab('pg-sub',this)"><span class="ic">Aa</span>字幕</div>
+<div class="tab" onclick="tab('pg-sub',this)"><span class="ic">Aa</span>设置</div>
 <div class="tab" onclick="tab('pg-key',this)"><span class="ic">⚿</span>密钥</div>
 <div class="tab" onclick="tab('pg-log',this)"><span class="ic">☰</span>日志</div>
-</div></body></html>"#,host,chs.len(),running_n,sel_res(0),sel_res(360),sel_res(540),sel_res(720),sel_res(1080),quota_html,rows,gpages,group_opts,sel_res(0),sel_res(360),sel_res(540),sel_res(720),sel_res(1080),fontsize,fontsize,bottom,bottom,maxchars,maxchars,idle,idle,maxch,maxch,asrmax,asrmax,logs,azst=azst,tcst=tcst,vcst=vcst,nust=nust,alst=alst,hwst=hwst,cyst=cyst,dlst=dlst,mmst=mmst,adst=adst,adcls=adcls,azrg=keys.1,hwpj=keys.7,hwrg=keys.8,token_panel=token_panel,epg_url=epg_url,engine_rows=engine_rows);
+</div></body></html>"#,host,chs.len(),running_n,sel_res(0),sel_res(360),sel_res(540),sel_res(720),sel_res(1080),quota_html,rows,gpages,group_opts,sel_res(0),sel_res(360),sel_res(540),sel_res(720),sel_res(1080),fontsize,fontsize,bottom,bottom,maxchars,maxchars,idle,idle,maxch,maxch,asrmax,asrmax,logs,azst=azst,tcst=tcst,vcst=vcst,nust=nust,alst=alst,hwst=hwst,cyst=cyst,dlst=dlst,mmst=mmst,adst=adst,adcls=adcls,azrg=keys.1,hwpj=keys.7,hwrg=keys.8,token_panel=token_panel,epg_url=epg_url,engine_rows=engine_rows,glossary_esc=glossary_esc,audio_pre_sel=audio_pre_sel,audio_pre_off_sel=audio_pre_off_sel,asr_sv_sel=asr_sv_sel,asr_qw_sel=asr_qw_sel);
    let h=tiny_http::Header::from_bytes(&b"Content-Type"[..],&b"text/html; charset=utf-8"[..]).unwrap();
    req.respond(tiny_http::Response::from_string(html).with_header(h)).ok();
   } else if url=="/sub.m3u"{
@@ -2244,17 +2387,27 @@ if(sessionStorage.getItem('tab')==='pg-sub'){{sessionStorage.removeItem('tab');t
        c.logo=m.get("logo").cloned().unwrap_or_default();
        c.tvg_id=fill_tvg_id(&c.name.clone(),&m.get("tvg_id").cloned().unwrap_or_default());
        c.src=m.get("src").cloned().unwrap_or(c.src.clone());
-       c.engine=m.get("engine").cloned().unwrap_or(c.engine.clone());c.lang=m.get("lang").cloned().unwrap_or(c.lang.clone());c.tmode=m.get("tmode").cloned().unwrap_or(c.tmode.clone());c.group=m.get("group").cloned().filter(|x|!x.is_empty()).unwrap_or(c.group.clone());}}}
+       c.engine=sanitize_channel_engine(&m.get("engine").cloned().unwrap_or(c.engine.clone())).to_string();c.lang=m.get("lang").cloned().unwrap_or(c.lang.clone());c.tmode=m.get("tmode").cloned().unwrap_or(c.tmode.clone());c.group=m.get("group").cloned().filter(|x|!x.is_empty()).unwrap_or(c.group.clone());}}}
      save(&g);
    } else if url.starts_with("/api/add"){
      let src=m.get("src").cloned().unwrap_or_default();
      if !src.is_empty(){let mut s=g.lock().unwrap();
-       let nm=m.get("name").cloned().unwrap_or("频道".into());let tid=fill_tvg_id(&nm,&m.get("tvg_id").cloned().unwrap_or_default());s.channels.push(Channel{id:now_id(),name:nm,logo:m.get("logo").cloned().unwrap_or_default(),tvg_id:tid,src,engine:m.get("engine").cloned().unwrap_or("auto".into()),lang:m.get("lang").cloned().unwrap_or("auto".into()),tmode:m.get("tmode").cloned().unwrap_or("online".into()),group:m.get("group").cloned().filter(|x|!x.is_empty()).unwrap_or("英文频道".into())});}
+       let nm=m.get("name").cloned().unwrap_or("频道".into());let tid=fill_tvg_id(&nm,&m.get("tvg_id").cloned().unwrap_or_default());s.channels.push(Channel{id:now_id(),name:nm,logo:m.get("logo").cloned().unwrap_or_default(),tvg_id:tid,src,engine:sanitize_channel_engine(&m.get("engine").cloned().unwrap_or("auto".into())).to_string(),lang:m.get("lang").cloned().unwrap_or("auto".into()),tmode:m.get("tmode").cloned().unwrap_or("online".into()),group:m.get("group").cloned().filter(|x|!x.is_empty()).unwrap_or("英文频道".into())});}
      drop(m); save(&g);
    } else if url.starts_with("/api/del"){
      let id=m.get("id").cloned().unwrap_or_default();
      {let mut s=g.lock().unwrap();s.channels.retain(|c|c.id!=id);s.states.remove(&id);}
      save(&g);
+   } else if url.starts_with("/api/glossary"){
+     if m.get("reset").map(|x|x=="1").unwrap_or(false){
+       {g.lock().unwrap().glossary=default_glossary().to_string();}
+     }else if let Some(t)=m.get("glossary"){
+       // cap size so a paste accident cannot bloat config
+       let t:String=t.chars().take(20000).collect();
+       {g.lock().unwrap().glossary=t;}
+     }
+     save(&g);
+     log(&g,"专有名词表已更新".to_string());
    } else if url.starts_with("/api/engines"){
      let ord:Vec<String>=m.get("order").cloned().unwrap_or_default().split(',').filter(|x|!x.is_empty()).map(|x|x.to_string()).collect();
      let off:Vec<String>=m.get("off").cloned().unwrap_or_default().split(',').filter(|x|!x.is_empty()).map(|x|x.to_string()).collect();
@@ -2276,7 +2429,9 @@ if(sessionStorage.getItem('tab')==='pg-sub'){{sessionStorage.removeItem('tab');t
       if let Some(v)=m.get("asrmax").and_then(|x|x.parse::<usize>().ok()){if(1..=4).contains(&v){s.asrmax=v;new_asrmax=Some(v);}}
       if let Some(v)=m.get("fontsize").and_then(|x|x.parse::<u32>().ok()){s.fontsize=clamp_fontsize(v);}
       if let Some(v)=m.get("maxchars").and_then(|x|x.parse::<u32>().ok()){if(10..=60).contains(&v){s.maxchars=v;}}
-      if let Some(v)=m.get("bottom").and_then(|x|x.parse::<u32>().ok()){if(10..=300).contains(&v){s.bottom=v;}}}
+      if let Some(v)=m.get("bottom").and_then(|x|x.parse::<u32>().ok()){if(10..=300).contains(&v){s.bottom=v;}}
+      if let Some(v)=m.get("audio_pre"){s.audio_pre=v=="1";}
+      if let Some(v)=m.get("asr_model"){s.asr_model=sanitize_asr_model(v).to_string();}}
      if let Some(v)=new_asrmax{asr_semaphore().set_limit(v);log(&g,format!("同时识别频道数已改为 {}（立即生效）",v));}
      save(&g);
    }
@@ -2357,12 +2512,12 @@ mod tests{
  }
  #[test]
  fn variant_pick_by_output_res(){
-  // two-rendition source: 576/1080
-  let two=vars(&[(1024,576,1_756_000),(1920,1080,5_256_000)]);
-  assert_eq!(pick_variant(&two,540).unwrap().h,576);
-  assert_eq!(pick_variant(&two,720).unwrap().h,576); // closest: |576-720|=144 < |1080-720|=360
-  assert_eq!(pick_variant(&two,360).unwrap().h,576);
-  assert_eq!(pick_variant(&two,1080).unwrap().h,1080);
+  // low/high renditions: 576/1080
+  let lowhi=vars(&[(1024,576,1_756_000),(1920,1080,5_256_000)]);
+  assert_eq!(pick_variant(&lowhi,540).unwrap().h,576);
+  assert_eq!(pick_variant(&lowhi,720).unwrap().h,576); // closest: |576-720|=144 < |1080-720|=360
+  assert_eq!(pick_variant(&lowhi,360).unwrap().h,576);
+  assert_eq!(pick_variant(&lowhi,1080).unwrap().h,1080);
   // exact 720 available
   let multi=vars(&[(640,360,800_000),(960,540,1_800_000),(1280,720,3_000_000),(1920,1080,5_500_000)]);
   assert_eq!(pick_variant(&multi,720).unwrap().h,720);
@@ -2377,7 +2532,7 @@ mod tests{
   // tie on height: lowest bandwidth that reaches target
   let tie=vars(&[(1280,720,4_500_000),(1280,720,2_800_000),(1920,1080,6_000_000)]);
   assert_eq!(pick_variant(&tie,720).unwrap().bw,2_800_000);
-  for (t,v) in [(540,&two),(720,&two),(720,&multi)]{
+  for (t,v) in [(540,&lowhi),(720,&lowhi),(720,&multi)]{
    let p=pick_variant(v,t).unwrap();
    println!("target {}p -> {}x{} {:.2}Mbps {}",t,p.w,p.h,p.bw as f64/1e6,p.url);
   }
@@ -2417,10 +2572,10 @@ mod tests{
  #[test]
  fn parse_master_playlist(){
   let pl="#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1756000,RESOLUTION=1024x576,FRAME-RATE=50.00,CODECS=\"hvc1.1.6.L153.B0,mp4a.40.2\"\nstream_0.m3u8?tok=a\n#EXT-X-STREAM-INF:BANDWIDTH=5256000,RESOLUTION=1920x1080,CODECS=\"hvc1.1.6.L153.B0,mp4a.40.2\"\nstream_1.m3u8?tok=b\n#EXT-X-STREAM-INF:BANDWIDTH=128000,CODECS=\"mp4a.40.2\"\naudio.m3u8\n";
-  let v=parse_variants(pl,"http://us.example:1236/stream/channel-a/live/master.m3u8?x=1");
+  let v=parse_variants(pl,"http://us.example:1236/stream/channel-a/master.m3u8?x=1");
   assert_eq!(v.len(),2); // audio-only dropped
   assert_eq!((v[0].w,v[0].h,v[0].bw),(1024,576,1_756_000));
-  assert_eq!(v[0].url,"http://us.example:1236/stream/channel-a/live/stream_0.m3u8?tok=a");
+  assert_eq!(v[0].url,"http://us.example:1236/stream/channel-a/stream_0.m3u8?tok=a");
   assert_eq!(pick_variant(&v,540).unwrap().h,576);
  }
  #[test]
@@ -2667,6 +2822,57 @@ mod tests{
   assert_eq!(super::context_of(&prev),"The mayor said the new bridge will");
   println!("INTEGRATION hallucination fragment discarded prev-kept merge-clean");
  }
+
+ #[test]
+ fn asr_model_sanitize_and_timeouts(){
+  assert_eq!(super::sanitize_asr_model("qwen3"),"qwen3");
+  assert_eq!(super::sanitize_asr_model("sensevoice"),"sensevoice");
+  assert_eq!(super::sanitize_asr_model(""),"sensevoice");
+  assert_eq!(super::sanitize_asr_model("QWEN3"),"sensevoice");
+  assert_eq!(super::sanitize_asr_model("whisper"),"sensevoice");
+  // Qwen3 first call covers OpenVINO compile/cache load
+  assert!(super::asr_timeout_secs("qwen3",true)>super::asr_timeout_secs("qwen3",false));
+  assert!(super::asr_timeout_secs("qwen3",false)>super::asr_timeout_secs("sensevoice",false));
+  assert_eq!(super::asr_timeout_secs("sensevoice",true),20);
+  assert_eq!(super::asr_timeout_secs("sensevoice",false),12);
+  // per-channel engine: auto follows global, explicit wins, legacy/invalid -> auto
+  assert_eq!(super::resolve_channel_asr("auto","qwen3"),"qwen3");
+  assert_eq!(super::resolve_channel_asr("auto","sensevoice"),"sensevoice");
+  assert_eq!(super::resolve_channel_asr("qwen3","sensevoice"),"qwen3");
+  assert_eq!(super::resolve_channel_asr("sensevoice","qwen3"),"sensevoice");
+  assert_eq!(super::resolve_channel_asr("whisper","qwen3"),"whisper");
+  assert_eq!(super::resolve_channel_asr("bogus","qwen3"),"qwen3");
+  assert_eq!(super::sanitize_channel_engine(""),"auto");
+ }
+ #[test]
+ fn glossary_force_replace_variants(){
+  // only a generic example entry is shipped as the default
+  assert_eq!(super::default_glossary(),"Foo|Bar=示例译法");
+  assert_eq!(super::apply_glossary("Foo 与 Bar",super::default_glossary()),"示例译法 与 示例译法");
+  let g="Foo|Foo Bar|福尔=福\nBar|巴尔=巴\nBaz=巴兹";
+  // wrong Chinese rendering + untranslated English both fixed
+  assert_eq!(super::apply_glossary("福尔表示将访问巴兹。",g),"福表示将访问巴兹。");
+  assert_eq!(super::apply_glossary("Foo 说 Bar 已抵达 Baz。",g),"福 说 巴 已抵达 巴兹。");
+  // longest variant first: no double replacement
+  assert_eq!(super::apply_glossary("Foo Bar 发表讲话",g),"福 发表讲话");
+  // case-insensitive, word boundary: Foobar untouched
+  assert_eq!(super::apply_glossary("foo 与 Foobar",g),"福 与 Foobar");
+  // already-correct text unchanged; empty glossary disables
+  assert_eq!(super::apply_glossary("福访问巴兹。",g),"福访问巴兹。");
+  assert_eq!(super::apply_glossary("福尔来了",""),"福尔来了");
+  // custom entry + comments/blank lines ignored
+  let custom="# 注释\n\nExample TV=示例电视台\n坏行没有等号\n=空左边\n";
+  assert_eq!(super::apply_glossary("Example TV 播出中",custom),"示例电视台 播出中");
+ }
+ #[test]
+ fn audio_extract_args_pre_toggle(){
+  let on=super::audio_extract_args("raw.ts","a.wav",true);
+  assert!(on.windows(2).any(|w|w[0]=="-af"&&w[1].contains("afftdn")&&w[1].contains("dynaudnorm")&&w[1].contains("highpass")));
+  let off=super::audio_extract_args("raw.ts","a.wav",false);
+  assert!(!off.iter().any(|x|x=="-af"));
+  // both keep 16k mono wav for SenseVoice
+  for a in [&on,&off]{assert!(a.windows(2).any(|w|w[0]=="-ar"&&w[1]=="16000"));assert!(a.windows(2).any(|w|w[0]=="-ac"&&w[1]=="1"));}
+ }
  #[test]
  fn build_and_extract_context(){
   assert_eq!(super::build_send_text("","Hello."),"Hello.");
@@ -2706,7 +2912,7 @@ mod tests{
  }
  #[test]
  fn clean_tail_strips_ascii_and_keeps_tail(){
-  let s="Trump表示关税政策将继续推进，市場反應平靜，投資者保持觀望態度。";
+  let s="Foo表示相关政策将继续推进，市場反應平靜，投資者保持觀望態度。";
   let out=super::clean_tail(s,15);
   assert!(!out.chars().any(|c|c.is_ascii_alphabetic()));
   assert!(out.chars().count()<=15);
@@ -2882,7 +3088,7 @@ mod tests{
   std::env::set_var("AZURE_TRANSLATE_URL",format!("http://127.0.0.1:{}/azure",port));
   std::env::set_var("GOOGLE_TRANSLATE_URL",format!("http://127.0.0.1:{}/google",port));
   let mk_global=|f:&dyn Fn(&mut super::Global)|{
-   let mut g=super::Global{channels:vec![],tokens:vec![],token_required:false,epg_url:super::DEFAULT_EPG_URL.into(),states:std::collections::HashMap::new(),fontsize:36,bottom:70,maxchars:30,res:540,idle:90,maxch:2,asrmax:2,
+   let mut g=super::Global{channels:vec![],tokens:vec![],token_required:false,epg_url:super::DEFAULT_EPG_URL.into(),states:std::collections::HashMap::new(),fontsize:36,bottom:70,maxchars:30,res:540,idle:90,maxch:2,asrmax:2,glossary:super::default_glossary().to_string(),audio_pre:true,asr_model:"sensevoice".into(),
     azure_key:String::new(),azure_region:"westus2".into(),tencent_id:String::new(),tencent_key:String::new(),admin_hash:String::new(),
     volc_ak:String::new(),volc_sk:String::new(),niu_key:String::new(),aliyun_id:String::new(),aliyun_secret:String::new(),
     huawei_ak:String::new(),huawei_sk:String::new(),huawei_project:String::new(),huawei_region:"cn-north-4".into(),
@@ -3097,7 +3303,7 @@ mod tests{
  }
  #[test]
  fn prefetch_parallel_segments_beat_sequential_no_range(){
-  // throttled-source-like: Range unsupported, per-connection throttle 120KB/s.
+  // throttled-like: Range unsupported, per-connection throttle 120KB/s.
   // 5 segments x 468KB (1/5 of a 576p segment, same ratio).
   let data=fake_ts(468_000);
   let url=mock_segment_server(data.clone(),120_000.0,false);
@@ -3151,7 +3357,7 @@ mod tests{
  #[test]
  fn auto_decide_up_down_debounce_caps(){
   use super::{auto_decide,AutoAction};
-  // two-rendition-like: cur 576p 1.76M, higher 1080p 5.26M
+  // Low-rendition-like: cur 576p 1.76M, higher 1080p 5.26M
   // fast network 10M: streak builds, 3rd upgrades
   let (a,st)=auto_decide(1_760_000,true,Some(5_260_000),10e6,2.0,10.0,0,60.0);
   assert_eq!((a,st),(AutoAction::Stay,1));
@@ -3215,24 +3421,23 @@ mod tests{
  }
 
  #[test]
- fn epg_generic_header_extinf(){
+ fn epg_preset_header_extinf(){
   use super::{fill_tvg_id,migrate_epg_url,sub_header,extinf,Channel,DEFAULT_EPG_URL};
-  // generic rule: empty tvg-id generates from name; hand-filled kept
+  // generic rule: empty tvg-id generates from name, hand-filled kept
   assert_eq!(fill_tvg_id("频道A",""),"频道A");
-  assert_eq!(fill_tvg_id("频道A-4K",""),"频道A4K");
   assert_eq!(fill_tvg_id("频道A-翻译",""),"频道A");
   assert_eq!(fill_tvg_id("News Channel",""),"NEWSCHANNEL");
-  assert_eq!(fill_tvg_id("Sports Channel 3",""),"SPORTSCHANNEL3");
+  assert_eq!(fill_tvg_id("Sports 3",""),"SPORTS3");
   assert_eq!(fill_tvg_id("Movie-Asia_HD",""),"MOVIEASIAHD");
-  assert_eq!(fill_tvg_id("未知台","MYID"),"MYID");
   assert_eq!(fill_tvg_id("频道A","custom/id"),"custom/id");
-  // no bundled EPG: default empty, saved value kept as-is
+  assert_eq!(fill_tvg_id("未知台","MYID"),"MYID");
   assert_eq!(DEFAULT_EPG_URL,"");
-  assert_eq!(migrate_epg_url("https://example.com/epg.xml"),"https://example.com/epg.xml");
+  assert_eq!(migrate_epg_url("https://example.com/my.xml"),"https://example.com/my.xml");
   assert_eq!(migrate_epg_url(""),"");
+  assert_eq!(sub_header(DEFAULT_EPG_URL),"#EXTM3U\n");
   assert_eq!(sub_header("https://example.com/epg.xml.gz"),
    "#EXTM3U x-tvg-url=\"https://example.com/epg.xml.gz\"\n");
-  assert_eq!(sub_header(DEFAULT_EPG_URL),"#EXTM3U\n");
+  assert_eq!(sub_header(""),"#EXTM3U\n");
   use super::valid_epg_url;
   assert!(valid_epg_url(""));assert!(valid_epg_url("https://x/epg.xml"));
   assert!(valid_epg_url("https://x/epg.xml.gz"));assert!(valid_epg_url("http://x/EPG.XML.GZ?t=1"));
@@ -3248,7 +3453,7 @@ mod tests{
  }
 
  // ---- Pipeline fixes: live jump / poll cadence / tail parse /
- // slow-host downgrade / 404 restart (long-window DVR + medium-window) ----
+ // slow-host downgrade / 404 restart (DVR + slow source) ----
  fn make_playlist(media_seq:u64,total:usize,dur:f64,target:u64)->String{
   let mut pl=format!("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:{}\n#EXT-X-MEDIA-SEQUENCE:{}\n",target,media_seq);
   for i in 0..total{pl.push_str(&format!("#EXTINF:{:.3},\nseg{}.ts\n",dur,media_seq+i as u64));}
@@ -3257,9 +3462,9 @@ mod tests{
  #[test]
  fn live_jump_large_dvr_thresholds_small_lists_unchanged(){
   use super::live_jump_target;
-  // long-window DVR: media 1000, 1875 segs, edge 2874, deliver 2860 (lag 14)
+  // DVR: media 1000, 1875 segs, edge 2874, deliver 2860 (lag 14)
   assert_eq!(live_jump_target(2860,1000,1875,3.84),Some((2873,13,14.0*3.84)));
-  // normal long-window: lag 6 x 3.84s = 23s -> no jump; lag 7 -> jump 6
+  // normal: lag 6 x 3.84s = 23s -> no jump; lag 7 -> jump 6
   assert_eq!(live_jump_target(2868,1000,1875,3.84),None);
   assert_eq!(live_jump_target(2867,1000,1875,3.84).map(|x|x.1),Some(6));
   // at/near edge: no jump
@@ -3272,7 +3477,7 @@ mod tests{
   assert_eq!(live_jump_target(198,100,101,20.0),None);
   assert_eq!(live_jump_target(197,100,101,11.0).map(|x|x.1),Some(2));
   // small lists keep old behaviour even when far behind:
-  // short-window 20 segs lag 14, medium-window 6 segs lag 5 -> never jump here
+  // 20 segs lag 14, 6 segs lag 5 -> never jump here
   assert_eq!(live_jump_target(505,500,20,6.0),None);
   assert_eq!(live_jump_target(500,500,6,10.0),None);
   // unknown durations: segment-count arm still works
@@ -3281,9 +3486,9 @@ mod tests{
  #[test]
  fn poll_interval_from_target_duration(){
   use super::poll_interval_ms;
-  assert_eq!(poll_interval_ms(4.0,3.84),2000); // long-window: 700ms -> 2s floor
+  assert_eq!(poll_interval_ms(4.0,3.84),2000); // short seg: 700ms -> 2s floor
   assert_eq!(poll_interval_ms(2.0,2.0),2000);  // floor
-  assert_eq!(poll_interval_ms(6.0,6.0),3000);  // short-window-like
+  assert_eq!(poll_interval_ms(6.0,6.0),3000);  // normal-like
   assert_eq!(poll_interval_ms(10.0,10.0),5000);
   assert_eq!(poll_interval_ms(20.0,20.0),5000); // cap
   assert_eq!(poll_interval_ms(0.0,3.84),2000);  // avg fallback
@@ -3313,7 +3518,7 @@ mod tests{
  #[test]
  fn playlist_tail_parse_small_and_unsupported(){
   use super::{parse_playlist_tail,PLAYLIST_TAIL};
-  // medium-window-like 6 segments: tail parse returns all, seqs intact
+  // Short-playlist 6 segments: tail parse returns all, seqs intact
   let pl=make_playlist(42,6,10.0,10);
   let parsed=parse_playlist_tail(&pl,"http://x/a.m3u8",PLAYLIST_TAIL);
   assert_eq!(parsed.total,6);
@@ -3464,9 +3669,9 @@ mod tests{
  fn integration_large_playlist_slow_source_jumps_normal_no_regression(){
   use super::{parse_playlist_tail,live_jump_target,poll_interval_ms,
    prefetch_parallel_for,PLAYLIST_TAIL};
-  // --- long-window-like: 1875-seg DVR, 3.84s segs, slow pipeline ---
+  // --- 1875-seg DVR, 3.84s segs, slow pipeline ---
   let pl=make_playlist(1000,1875,3.84,4);
-  let parsed=parse_playlist_tail(&pl,"https://cdn.example/live/index.m3u8",PLAYLIST_TAIL);
+  let parsed=parse_playlist_tail(&pl,"https://cdn.example/dvr/index.m3u8",PLAYLIST_TAIL);
   let mut pf=super::Prefetch::default();
   pf.init(parsed.media_seq,parsed.total); // deliver 2873 (second-to-last)
   for (seq,u,_) in &parsed.segs{pf.offer(*seq,u.clone());}
@@ -3479,7 +3684,7 @@ mod tests{
   // segments while deliver is stuck at 2873. Old code would chase
   // the backlog forever (segments live 2h in the DVR list).
   let pl2=make_playlist(1012,1875,3.84,4);
-  let parsed2=parse_playlist_tail(&pl2,"https://cdn.example/live/index.m3u8",PLAYLIST_TAIL);
+  let parsed2=parse_playlist_tail(&pl2,"https://cdn.example/dvr/index.m3u8",PLAYLIST_TAIL);
   let deliver=pf.deliver.unwrap();
   let (target,skipped,lag_secs)=live_jump_target(
    deliver,parsed2.media_seq,parsed2.total,parsed2.avg_dur)
@@ -3494,21 +3699,21 @@ mod tests{
   println!("INTEGRATION dvr1875 lag={:.1}s skipped={} target={} poll={}ms prefetch=2",
    lag_secs,skipped,target,poll_interval_ms(parsed2.target_dur,parsed2.avg_dur));
   // --- Normal channels: no regression, no jump ---
-  // short-window-like 20 segs x 6s: deliver near edge, window slides 1
-  let short=parse_playlist_tail(&make_playlist(500,20,6.0,6),"http://x/short.m3u8",PLAYLIST_TAIL);
+  // normal-like 20 segs x 6s: deliver near edge, window slides 1
+  let norm=parse_playlist_tail(&make_playlist(500,20,6.0,6),"http://x/norm.m3u8",PLAYLIST_TAIL);
   let mut pf=super::Prefetch::default();
-  pf.init(short.media_seq,short.total);
+  pf.init(norm.media_seq,norm.total);
   assert_eq!(pf.deliver,Some(518));
-  assert_eq!(prefetch_parallel_for(short.avg_dur,false),4);
-  assert_eq!(poll_interval_ms(short.target_dur,short.avg_dur),3000);
+  assert_eq!(prefetch_parallel_for(norm.avg_dur,false),4);
+  assert_eq!(poll_interval_ms(norm.target_dur,norm.avg_dur),3000);
   assert_eq!(live_jump_target(518,501,20,6.0),None);
-  // medium-window-like 6 segs x 10s: same, old behaviour preserved
-  let med=parse_playlist_tail(&make_playlist(42,6,10.0,10),"http://x/med.m3u8",PLAYLIST_TAIL);
+  // Short 6 segs x 10s: same, old behaviour preserved
+  let aj=parse_playlist_tail(&make_playlist(42,6,10.0,10),"http://x/aj.m3u8",PLAYLIST_TAIL);
   let mut pf=super::Prefetch::default();
-  pf.init(med.media_seq,med.total);
+  pf.init(aj.media_seq,aj.total);
   assert_eq!(pf.deliver,Some(46));
-  assert_eq!(prefetch_parallel_for(med.avg_dur,false),4);
+  assert_eq!(prefetch_parallel_for(aj.avg_dur,false),4);
   assert_eq!(live_jump_target(46,43,6,10.0),None);
-  println!("INTEGRATION normal short20/med6 no-jump prefetch=4 poll-short=3000ms");
+  println!("INTEGRATION normal 20/6 no-jump prefetch=4 poll-norm=3000ms");
  }
 }
